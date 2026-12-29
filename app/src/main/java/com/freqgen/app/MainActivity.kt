@@ -373,7 +373,7 @@ private fun MainScreen(
                 .fillMaxSize()
                 .padding(padding),
         ) {
-            val wide = maxWidth >= 600.dp
+            val wide = maxWidth >= 600.dp && maxWidth > maxHeight
             if (wide) {
                 Column(
                     modifier = Modifier
@@ -430,6 +430,8 @@ private fun MainScreen(
             } else {
                 Column(
                     modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .widthIn(max = 560.dp)
                         .fillMaxSize()
                         .padding(horizontal = 20.dp, vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
