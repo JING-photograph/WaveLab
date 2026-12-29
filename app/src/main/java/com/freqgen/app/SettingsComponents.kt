@@ -76,7 +76,7 @@ internal fun SwitchRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(AppShapes.row)
             .clickable { onChange(!checked) }
             .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -84,7 +84,7 @@ internal fun SwitchRow(
         if (icon != null) {
             Surface(
                 modifier = Modifier.size(44.dp),
-                shape = RoundedCornerShape(14.dp),
+                shape = AppShapes.iconTile,
                 color = if (checked) cs.primary else cs.surfaceContainerHigh,
                 contentColor = if (checked) cs.onPrimary else cs.onSurfaceVariant,
             ) {

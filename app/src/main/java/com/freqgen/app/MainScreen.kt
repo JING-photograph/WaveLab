@@ -150,7 +150,7 @@ internal fun MainScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(56.dp),
-                            shape = RoundedCornerShape(18.dp),
+                            shape = AppShapes.button,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = if (playing) cs.error else cs.primary,
                                 contentColor = if (playing) cs.onError else cs.onPrimary,

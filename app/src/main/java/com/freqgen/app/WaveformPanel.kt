@@ -74,7 +74,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
@@ -155,7 +154,7 @@ internal fun WaveformPanel(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(AppShapes.panel)
                 .background(cs.surfaceContainer),
         ) {
             if (tick < 0) return@Canvas
@@ -168,12 +167,12 @@ internal fun WaveformPanel(
             }
             if (!playing) return@Canvas
 
-            engine.readScope(scopeBuffer)
-            val gain = engine.getGain().coerceAtLeast(0.001)
             val amp = size.height * 0.42f
             val stroke = Stroke(width = 2.2.dp.toPx())
 
             if (wave == AudioEngine.WAVE_NOISE) {
+                engine.readScope(scopeBuffer)
+                val gain = engine.getGain().coerceAtLeast(0.001)
                 val count = 512
                 val step = (count / 400).coerceAtLeast(1)
                 wavePath.reset()
@@ -197,54 +196,29 @@ internal fun WaveformPanel(
                 return@Canvas
             }
 
-            val periodSamples = AudioEngine.SAMPLE_RATE / freq.coerceAtLeast(10.0)
-            val periodInt = kotlin.math.ceil(periodSamples).toInt().coerceAtLeast(2)
-            val cycles = ((AudioEngine.SCOPE_SIZE / periodSamples) - 1.0)
-                .toInt()
-                .coerceIn(1, 3)
-            val window = kotlin.math.ceil(cycles * periodSamples).toInt()
-            val latest = (scopeBuffer.size - window - 2).coerceAtLeast(1)
-            var start = latest
-            // Lock to a rising zero crossing so the periodic pattern stays in
-            // phase; the scrolling offset below is driven by elapsed time, not
-            // by the audio buffer timing, so frame jitter cannot move the phase.
-            val searchFrom = (latest - periodInt).coerceAtLeast(1)
-            for (k in latest downTo searchFrom) {
-                if (scopeBuffer[k - 1] <= 0f && scopeBuffer[k] > 0f) {
-                    start = k
-                    break
-                }
-            }
-
-            val points = 480
-            val totalSamples = cycles * periodSamples
+            // Sine is rendered from the target frequency directly: it is the
+            // same pure sine the engine produces, needs no scope-buffer copy,
+            // trigger search or interpolation, and stays smooth at any frequency.
+            val cycles = 3f
+            val elapsedNs = android.os.SystemClock.elapsedRealtimeNanos() - startNs
+            val phaseShift = (
+                (elapsedNs / 1_000_000_000.0) *
+                    waveformScrollCyclesPerSec(freq) *
+                    (2.0 * Math.PI)
+                ).toFloat()
+            val points = 256
+            val stepPhase = (2.0 * Math.PI * cycles / points).toFloat()
             wavePath.reset()
             for (j in 0..points) {
-                val idx = start + totalSamples * j / points
-                val i0 = idx.toInt().coerceIn(0, scopeBuffer.size - 2)
-                val frac = (idx - i0).toFloat()
-                val raw = scopeBuffer[i0] + (scopeBuffer[i0 + 1] - scopeBuffer[i0]) * frac
-                val v = (raw.toDouble() / gain).coerceIn(-1.0, 1.0).toFloat()
                 val x = size.width * j / points
-                val y = mid - v * amp
+                val y = mid - amp * kotlin.math.sin(j * stepPhase + phaseShift)
                 if (j == 0) {
                     wavePath.moveTo(x, y)
                 } else {
                     wavePath.lineTo(x, y)
                 }
             }
-            val periodPx = size.width / cycles
-            val elapsedNs = android.os.SystemClock.elapsedRealtimeNanos() - startNs
-            val shift = (
-                (elapsedNs / 1_000_000_000.0) *
-                    waveformScrollDpPerSec(freq).dp.toPx()
-                ).toFloat() % periodPx
-            translate(left = -shift) {
-                drawPath(wavePath, color = cs.primary, style = stroke)
-            }
-            translate(left = periodPx - shift) {
-                drawPath(wavePath, color = cs.primary, style = stroke)
-            }
+            drawPath(wavePath, color = cs.primary, style = stroke)
         }
     }
 }

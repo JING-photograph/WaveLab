@@ -14,7 +14,7 @@ public final class AudioEngine {
     public static final double MAX_FREQ = 20000.0;
     public static final int WAVE_SINE = 0;
     public static final int WAVE_NOISE = 1;
-    public static final int SCOPE_SIZE = 16384;
+    public static final int SCOPE_SIZE = 4096;
 
     private static final AudioEngine INSTANCE = new AudioEngine();
 

@@ -118,7 +118,7 @@ internal fun LicensesScreen(layout: AppLayout, onBack: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             Surface(
                 color = cs.surfaceContainer,
-                shape = RoundedCornerShape(20.dp),
+                shape = AppShapes.card,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
@@ -148,7 +148,7 @@ internal fun LicensesScreen(layout: AppLayout, onBack: () -> Unit) {
             SectionTitle("Apache License 2.0")
             Surface(
                 color = cs.surfaceContainerLow,
-                shape = RoundedCornerShape(20.dp),
+                shape = AppShapes.card,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(

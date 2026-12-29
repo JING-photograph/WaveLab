@@ -110,9 +110,13 @@ internal fun formatDb(db: Double): String = String.format(Locale.US, "%.1f dBFS"
 internal fun stepLabel(delta: Double): String =
     if (delta > 0) "+${delta.toInt()}" else "\u2212${-delta.toInt()}"
 
-/** Horizontal scroll speed of the waveform, following the log frequency slider. */
-internal fun waveformScrollDpPerSec(freqHz: Double): Float =
-    16f + 160f * freqToProgress(freqHz)
+/**
+ * Visual scroll speed in waveform periods per second. It starts at 10 cycles/s
+ * for 10 Hz and follows the log frequency slider up to 30 cycles/s, which is the
+ * fastest smooth motion at 60 fps (half a period per frame).
+ */
+internal fun waveformScrollCyclesPerSec(freqHz: Double): Float =
+    10f + 20f * freqToProgress(freqHz)
 
 internal fun presetLabel(preset: Double): String = when (preset) {
     100.0 -> "100 Hz"

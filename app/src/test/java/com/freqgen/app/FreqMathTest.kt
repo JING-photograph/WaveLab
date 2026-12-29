@@ -25,10 +25,10 @@ class FreqMathTest {
 
     @Test
     fun scrollSpeedFollowsFrequency() {
-        assertEquals(16f, waveformScrollDpPerSec(AudioEngine.MIN_FREQ), 0.01f)
-        assertEquals(176f, waveformScrollDpPerSec(AudioEngine.MAX_FREQ), 0.01f)
+        assertEquals(10f, waveformScrollCyclesPerSec(AudioEngine.MIN_FREQ), 0.01f)
+        assertEquals(30f, waveformScrollCyclesPerSec(AudioEngine.MAX_FREQ), 0.01f)
         assertTrue(
-            waveformScrollDpPerSec(1000.0) > waveformScrollDpPerSec(100.0)
+            waveformScrollCyclesPerSec(1000.0) > waveformScrollCyclesPerSec(100.0)
         )
     }
 

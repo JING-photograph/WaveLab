@@ -155,7 +155,7 @@ internal fun FrequencySection(
             text = formatFreq(freq),
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .clip(AppShapes.freqLabel)
                 .clickable { onOpenDialog() },
             textAlign = TextAlign.Center,
             fontFamily = FontFamily.Monospace,
@@ -221,7 +221,7 @@ internal fun LevelWaveCard(
     val cs = MaterialTheme.colorScheme
     Surface(
         color = cs.surfaceContainerLow,
-        shape = RoundedCornerShape(20.dp),
+        shape = AppShapes.card,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {

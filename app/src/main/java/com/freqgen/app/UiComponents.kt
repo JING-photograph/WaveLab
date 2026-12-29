@@ -52,7 +52,7 @@ fun FlClashSegmented(
     val cs = MaterialTheme.colorScheme
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(24.dp),
+        shape = AppShapes.segmentedTrack,
         color = cs.surfaceContainerHigh,
     ) {
         Row(
@@ -66,7 +66,7 @@ fun FlClashSegmented(
                     modifier = Modifier
                         .weight(1f)
                         .height(itemHeight),
-                    shape = RoundedCornerShape(20.dp),
+                    shape = AppShapes.segmentedItem,
                     color = if (selected) cs.primary else Color.Transparent,
                     contentColor = if (selected) cs.onPrimary else cs.onSurfaceVariant,
                 ) {

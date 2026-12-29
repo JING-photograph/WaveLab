@@ -108,7 +108,7 @@ internal fun FreqInputDialog(
                     value = input,
                     onValueChange = { input = it },
                     singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = AppShapes.input,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     supportingText = { Text("范围 10 ~ 20000 Hz") },
                 )
@@ -131,7 +131,7 @@ internal fun FreqInputDialog(
                                 .weight(1f)
                                 .height(40.dp),
                             contentPadding = PaddingValues(0.dp),
-                            shape = RoundedCornerShape(10.dp),
+                            shape = AppShapes.stepButton,
                         ) {
                             Text(stepLabel(d), fontSize = 13.sp, maxLines = 1)
                         }

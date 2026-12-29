@@ -128,7 +128,7 @@ fun SettingsScreen(
             SectionTitle("显示")
             Surface(
                 color = cs.surfaceContainer,
-                shape = RoundedCornerShape(20.dp),
+                shape = AppShapes.card,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
@@ -171,7 +171,7 @@ fun SettingsScreen(
             SectionTitle("播放")
             Surface(
                 color = cs.surfaceContainer,
-                shape = RoundedCornerShape(20.dp),
+                shape = AppShapes.card,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
@@ -196,7 +196,7 @@ fun SettingsScreen(
             SectionTitle("版本更新")
             Surface(
                 color = cs.surfaceContainer,
-                shape = RoundedCornerShape(20.dp),
+                shape = AppShapes.card,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(Modifier.padding(16.dp)) {
@@ -304,7 +304,7 @@ fun SettingsScreen(
             SectionTitle("关于")
             Surface(
                 color = cs.surfaceContainer,
-                shape = RoundedCornerShape(20.dp),
+                shape = AppShapes.card,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
