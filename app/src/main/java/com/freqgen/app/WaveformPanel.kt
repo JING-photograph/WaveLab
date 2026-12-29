@@ -179,7 +179,7 @@ internal fun WaveformPanel(
             } else {
                 (AudioEngine.SAMPLE_RATE / freq.coerceAtLeast(10.0) * 3.0)
                     .toInt()
-                    .coerceIn(128, AudioEngine.SCOPE_SIZE)
+                    .coerceIn(8, AudioEngine.SCOPE_SIZE)
             }
             engine.readScope(scopeBuffer)
             val gain = engine.getGain().coerceAtLeast(0.001)
@@ -188,10 +188,24 @@ internal fun WaveformPanel(
             wavePath.reset()
             var first = true
             var i = 0
-            val base = scopeBuffer.size - count
+            var start = scopeBuffer.size - count
+            // Sine: lock the left edge to a rising zero crossing. Without this the
+            // window start moves with frame timing and the displayed phase jumps.
+            if (wave == AudioEngine.WAVE_SINE && start > 0) {
+                val periodSamples = (AudioEngine.SAMPLE_RATE / freq.coerceAtLeast(10.0))
+                    .toInt()
+                    .coerceAtLeast(2)
+                val searchFrom = (start - periodSamples).coerceAtLeast(1)
+                for (k in start downTo searchFrom) {
+                    if (scopeBuffer[k - 1] <= 0f && scopeBuffer[k] > 0f) {
+                        start = k
+                        break
+                    }
+                }
+            }
             while (i < count) {
                 val x = size.width * i / (count - 1).coerceAtLeast(1)
-                val v = (scopeBuffer[base + i].toDouble() / gain)
+                val v = (scopeBuffer[(start + i).coerceAtMost(scopeBuffer.size - 1)].toDouble() / gain)
                     .coerceIn(-1.0, 1.0).toFloat()
                 val y = mid - v * amp
                 if (first) {
