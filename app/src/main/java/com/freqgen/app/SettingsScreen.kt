@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -56,6 +57,7 @@ import java.util.Locale
 
 @Composable
 fun SettingsScreen(
+    layout: AppLayout,
     keepAwake: Boolean,
     onKeepAwakeChange: (Boolean) -> Unit,
     rememberParams: Boolean,
@@ -64,17 +66,11 @@ fun SettingsScreen(
     onBackgroundPlayChange: (Boolean) -> Unit,
     theme: Int,
     onThemeChange: (Int) -> Unit,
+    onOpenLicenses: () -> Unit,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
     val cs = MaterialTheme.colorScheme
-
-    var showLicenses by rememberSaveable { mutableStateOf(false) }
-    if (showLicenses) {
-        BackHandler { showLicenses = false }
-        LicensesScreen(onBack = { showLicenses = false })
-        return
-    }
 
     fun openUrl(url: String) {
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
@@ -93,12 +89,18 @@ fun SettingsScreen(
         containerColor = cs.background,
         contentWindowInsets = WindowInsets.safeDrawing,
     ) { padding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
+                .padding(padding),
+        ) {
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .widthIn(max = layout.singleColumnMaxWidth)
+                .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 6.dp),
+                .padding(horizontal = layout.horizontalPadding, vertical = 6.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -308,7 +310,7 @@ fun SettingsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { showLicenses = true }
+                        .clickable { onOpenLicenses() }
                         .padding(horizontal = 16.dp, vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -326,6 +328,7 @@ fun SettingsScreen(
                 }
             }
             Spacer(Modifier.height(24.dp))
+        }
         }
     }
 
@@ -359,235 +362,6 @@ fun SettingsScreen(
             dismissButton = {
                 TextButton(onClick = { UpdateManager.dismissNotes() }) { Text("稍后") }
             },
-        )
-    }
-}
-
-@Composable
-private fun LicensesScreen(onBack: () -> Unit) {
-    val cs = MaterialTheme.colorScheme
-    val context = LocalContext.current
-    val licenseText = remember {
-        context.resources.openRawResource(R.raw.apache_license)
-            .bufferedReader()
-            .use { it.readText() }
-    }
-    val licenseBlocks = remember(licenseText) {
-        licenseText.replace("\r\n", "\n")
-            .split(Regex("\\n\\s*\\n"))
-            .map { block ->
-                block.lines().joinToString(" ") { it.trim() }
-                    .replace(Regex("\\s+"), " ")
-                    .trim()
-            }
-            .filter { it.isNotEmpty() }
-    }
-    Scaffold(
-        containerColor = cs.background,
-        contentWindowInsets = WindowInsets.safeDrawing,
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 6.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    onClick = onBack,
-                    modifier = Modifier.size(48.dp),
-                    shape = CircleShape,
-                    color = cs.surfaceContainerHigh,
-                    contentColor = cs.onSurface,
-                ) {
-                    Box(contentAlignment = Alignment.Center) { BackArrowGlyph() }
-                }
-                Spacer(Modifier.width(14.dp))
-                Text(
-                    text = "开源许可",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = cs.onBackground,
-                )
-            }
-            Spacer(Modifier.height(14.dp))
-            Text(
-                text = "开源组件均以 Apache License 2.0 授权",
-                color = cs.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall,
-            )
-            Spacer(Modifier.height(8.dp))
-            Surface(
-                color = cs.surfaceContainer,
-                shape = RoundedCornerShape(20.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    LicenseItem(
-                        name = "Jetpack Compose",
-                        detail = "ui · foundation · runtime · material3",
-                    )
-                    LicenseItem(
-                        name = "AndroidX",
-                        detail = "activity · core · lifecycle 等",
-                    )
-                    LicenseItem(
-                        name = "Kotlin",
-                        detail = "标准库与 kotlinx.coroutines",
-                    )
-                    Text(
-                        text = "传递依赖同样适用 Apache 2.0",
-                        color = cs.onSurfaceVariant,
-                        style = MaterialTheme.typography.labelSmall,
-                    )
-                }
-            }
-            Spacer(Modifier.height(14.dp))
-            SectionTitle("Apache License 2.0")
-            Surface(
-                color = cs.surfaceContainerLow,
-                shape = RoundedCornerShape(20.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    val sectionPattern = remember { Regex("^(\\d+\\.\\s[^.]+\\.)\\s*(.*)$") }
-                    licenseBlocks.forEachIndexed { index, block ->
-                        val isDocTitle = index == 0
-                        val isTermsTitle = block.startsWith("TERMS AND CONDITIONS")
-                        val isAppendix = block.startsWith("END OF TERMS") ||
-                            block.startsWith("APPENDIX")
-                        val section = sectionPattern.matchEntire(block)
-                        if (section != null) {
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Text(
-                                    text = section.groupValues[1],
-                                    modifier = Modifier.fillMaxWidth(),
-                                    color = cs.onSurfaceVariant,
-                                    fontSize = 12.sp,
-                                    lineHeight = 18.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    textAlign = TextAlign.Start,
-                                )
-                                if (section.groupValues[2].isNotEmpty()) {
-                                    Text(
-                                        text = section.groupValues[2],
-                                        modifier = Modifier.fillMaxWidth(),
-                                        color = cs.onSurfaceVariant,
-                                        fontSize = 12.sp,
-                                        lineHeight = 18.sp,
-                                        textAlign = TextAlign.Start,
-                                    )
-                                }
-                            }
-                        } else {
-                            Text(
-                                text = block,
-                                modifier = Modifier.fillMaxWidth(),
-                                color = cs.onSurfaceVariant,
-                                fontSize = if (isDocTitle) 15.sp else 12.sp,
-                                lineHeight = if (isDocTitle) 20.sp else 18.sp,
-                                fontWeight = if (isDocTitle || isTermsTitle || isAppendix) {
-                                    FontWeight.SemiBold
-                                } else {
-                                    FontWeight.Normal
-                                },
-                                textAlign = if (isDocTitle || isTermsTitle) {
-                                    TextAlign.Center
-                                } else {
-                                    TextAlign.Start
-                                },
-                            )
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.height(24.dp))
-        }
-    }
-}
-
-@Composable
-private fun LicenseItem(name: String, detail: String) {
-    val cs = MaterialTheme.colorScheme
-    Column {
-        Text(
-            text = name,
-            color = cs.onSurface,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium,
-        )
-        Text(
-            text = detail,
-            color = cs.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall,
-        )
-    }
-}
-
-@Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        modifier = Modifier.padding(bottom = 6.dp),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = MaterialTheme.typography.labelMedium,
-    )
-}
-
-@Composable
-private fun SwitchRow(
-    title: String,
-    subtitle: String,
-    checked: Boolean,
-    onChange: (Boolean) -> Unit,
-    icon: @Composable (() -> Unit)? = null,
-) {
-    val cs = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .clickable { onChange(!checked) }
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon != null) {
-            Surface(
-                modifier = Modifier.size(44.dp),
-                shape = RoundedCornerShape(14.dp),
-                color = if (checked) cs.primary else cs.surfaceContainerHigh,
-                contentColor = if (checked) cs.onPrimary else cs.onSurfaceVariant,
-            ) {
-                Box(contentAlignment = Alignment.Center) { icon() }
-            }
-            Spacer(Modifier.width(12.dp))
-        }
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = title,
-                color = cs.onSurface,
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Text(
-                text = subtitle,
-                color = cs.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall,
-            )
-        }
-        Spacer(Modifier.width(12.dp))
-        Switch(
-            checked = checked,
-            onCheckedChange = onChange,
         )
     }
 }

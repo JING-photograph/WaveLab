@@ -23,7 +23,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.Executors
-import kotlin.math.max
+
 
 data class UpdateInfo(
     val latestVersion: String,
@@ -274,83 +274,4 @@ object UpdateChecker {
         }
     }
 
-    /** Compares dotted numeric versions; non-numeric parts are ignored. */
-    fun compareVersions(a: String, b: String): Int {
-        val pa = Regex("\\d+").findAll(a).map { it.value.toIntOrNull() ?: 0 }.toList()
-        val pb = Regex("\\d+").findAll(b).map { it.value.toIntOrNull() ?: 0 }.toList()
-        val n = max(pa.size, pb.size)
-        for (i in 0 until n) {
-            val x = pa.getOrElse(i) { 0 }
-            val y = pb.getOrElse(i) { 0 }
-            if (x != y) return x.compareTo(y)
-        }
-        return 0
-    }
-}
-
-/** Process-wide update flow state so it survives navigation and rotation. */
-object UpdateManager {
-    var checking by mutableStateOf(false)
-        private set
-    var result by mutableStateOf<UpdateResult?>(null)
-        private set
-    var downloading by mutableStateOf(false)
-        private set
-    var percent by mutableIntStateOf(0)
-        private set
-    var downloaded by mutableStateOf<File?>(null)
-        private set
-    var installHint by mutableStateOf<String?>(null)
-        private set
-    var showNotes by mutableStateOf(false)
-        private set
-
-    fun startCheck() {
-        if (checking || downloading) return
-        checking = true
-        result = null
-        downloaded = null
-        installHint = null
-        showNotes = false
-        UpdateChecker.check { r ->
-            checking = false
-            result = r
-            showNotes = r is UpdateResult.Available
-        }
-    }
-
-    fun dismissNotes() {
-        showNotes = false
-    }
-
-    fun startDownload(context: Context, info: UpdateInfo) {
-        if (downloading) return
-        showNotes = false
-        downloading = true
-        percent = 0
-        installHint = null
-        downloaded = null
-        UpdateChecker.download(
-            context = context.applicationContext,
-            info = info,
-            onProgress = { percent = it },
-            onResult = { file, error ->
-                downloading = false
-                if (file != null) {
-                    downloaded = file
-                } else {
-                    result = UpdateResult.Failed(error ?: "下载失败")
-                }
-            },
-        )
-    }
-
-    fun install(context: Context, apk: File) {
-        val opened = UpdateChecker.install(context, apk)
-        installHint = if (opened) {
-            "已打开系统安装器，请确认安装"
-        } else {
-            "请允许“安装未知应用”后，再点一次安装"
-        }
-    }
 }

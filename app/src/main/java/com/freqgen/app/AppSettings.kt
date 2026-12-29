@@ -1,0 +1,56 @@
+package com.freqgen.app
+
+import android.content.Context
+
+/**
+ * Typed access to persisted user settings. Keys live in [AppPrefs]; defaults and
+ * the read/write shape live here so callers never touch SharedPreferences
+ * directly or duplicate defaults.
+ */
+class AppSettings(context: Context) {
+    private val prefs = AppPrefs.get(context.applicationContext)
+
+    var themeMode: Int
+        get() = prefs.getInt(AppPrefs.KEY_THEME, THEME_SYSTEM)
+        set(value) = prefs.edit().putInt(AppPrefs.KEY_THEME, value).apply()
+
+    var keepAwake: Boolean
+        get() = prefs.getBoolean(AppPrefs.KEY_KEEP_AWAKE, false)
+        set(value) = prefs.edit().putBoolean(AppPrefs.KEY_KEEP_AWAKE, value).apply()
+
+    var backgroundPlay: Boolean
+        get() = prefs.getBoolean(AppPrefs.KEY_BACKGROUND, false)
+        set(value) = prefs.edit().putBoolean(AppPrefs.KEY_BACKGROUND, value).apply()
+
+    var rememberParams: Boolean
+        get() = prefs.getBoolean(AppPrefs.KEY_REMEMBER_PARAMS, false)
+        set(value) = prefs.edit().putBoolean(AppPrefs.KEY_REMEMBER_PARAMS, value).apply()
+
+    /** Called once when the app process starts; restores the last parameters. */
+    fun restoreInto(engine: AudioEngine) {
+        if (!rememberParams) return
+        engine.setFrequency(
+            prefs.getFloat(AppPrefs.KEY_FREQ, engine.frequency.toFloat()).toDouble()
+        )
+        engine.setLevelDb(
+            prefs.getFloat(AppPrefs.KEY_LEVEL_DB, engine.levelDb.toFloat()).toDouble()
+        )
+        engine.setWaveform(
+            prefs.getInt(AppPrefs.KEY_WAVE, engine.waveform)
+        )
+    }
+
+    fun saveLastParameters(freqHz: Double, levelDb: Double, waveform: Int) {
+        prefs.edit()
+            .putFloat(AppPrefs.KEY_FREQ, freqHz.toFloat())
+            .putFloat(AppPrefs.KEY_LEVEL_DB, levelDb.toFloat())
+            .putInt(AppPrefs.KEY_WAVE, waveform)
+            .apply()
+    }
+
+    companion object {
+        const val THEME_SYSTEM = 0
+        const val THEME_LIGHT = 1
+        const val THEME_DARK = 2
+    }
+}

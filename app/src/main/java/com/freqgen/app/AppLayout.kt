@@ -16,8 +16,12 @@ data class AppLayout(
     val twoPane: Boolean,
     /** Max content width of the centred single-column layout. */
     val singleColumnMaxWidth: Dp,
-    /** Horizontal padding used by the main screen. */
+    /** Horizontal padding used by screens. */
     val horizontalPadding: Dp,
+    /** Gap between the two panes of the wide layout. */
+    val columnGap: Dp,
+    /** Max width of the bottom primary action bar. */
+    val controlMaxWidth: Dp,
 )
 
 private val TWO_PANE_MIN_WIDTH = 600.dp
@@ -34,6 +38,8 @@ fun rememberAppLayout(): AppLayout {
             twoPane = twoPane,
             singleColumnMaxWidth = SINGLE_COLUMN_MAX,
             horizontalPadding = if (twoPane) 24.dp else 20.dp,
+            columnGap = 24.dp,
+            controlMaxWidth = 480.dp,
         )
     }
 }
