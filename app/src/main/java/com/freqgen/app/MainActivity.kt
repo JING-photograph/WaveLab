@@ -21,11 +21,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,9 +36,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -47,9 +52,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -280,241 +282,150 @@ private fun MainScreen(
         contentWindowInsets = WindowInsets.safeDrawing,
         bottomBar = {
             Surface(color = cs.background) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 20.dp)
-                        .padding(top = 4.dp, bottom = 4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Button(
-                        onClick = {
-                            if (engine.isPlaying()) {
-                                Playback.stop(context)
-                            } else {
-                                if (backgroundPlay) ensureNotificationPermission()
-                                Playback.start(context, backgroundPlay)
-                                if (!backgroundPlay && !engine.isPlaying()) {
-                                    Toast.makeText(context, "音频输出初始化失败", Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                            playing = engine.isPlaying()
-                        },
+                    Column(
                         modifier = Modifier
+                            .widthIn(max = 480.dp)
                             .fillMaxWidth()
-                            .height(56.dp),
-                        shape = RoundedCornerShape(18.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (playing) cs.error else cs.primary,
-                            contentColor = if (playing) cs.onError else cs.onPrimary,
-                        ),
+                            .navigationBarsPadding()
+                            .padding(horizontal = 20.dp)
+                            .padding(top = 4.dp, bottom = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
+                        Button(
+                            onClick = {
+                                if (engine.isPlaying()) {
+                                    Playback.stop(context)
+                                } else {
+                                    if (backgroundPlay) ensureNotificationPermission()
+                                    Playback.start(context, backgroundPlay)
+                                    if (!backgroundPlay && !engine.isPlaying()) {
+                                        Toast.makeText(context, "音频输出初始化失败", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                                playing = engine.isPlaying()
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(56.dp),
+                            shape = RoundedCornerShape(18.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (playing) cs.error else cs.primary,
+                                contentColor = if (playing) cs.onError else cs.onPrimary,
+                            ),
+                        ) {
+                            Text(
+                                text = if (playing) "停止" else "开始输出",
+                                fontSize = 19.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                        Spacer(Modifier.height(4.dp))
                         Text(
-                            text = if (playing) "停止" else "开始输出",
-                            fontSize = 19.sp,
-                            fontWeight = FontWeight.SemiBold,
+                            text = "系统默认输出 · 48 kHz / 16 bit · 双声道",
+                            color = cs.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelSmall,
                         )
                     }
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = "系统默认输出 · 48 kHz / 16 bit · 双声道",
-                        color = cs.onSurfaceVariant,
-                        style = MaterialTheme.typography.labelSmall,
-                    )
                 }
             }
         },
     ) { padding ->
-        Column(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 20.dp, vertical = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .padding(padding),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    Modifier
-                        .size(10.dp)
-                        .clip(CircleShape)
-                        .background(if (playing) cs.primary else cs.onSurfaceVariant)
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = if (playing) "正在输出" else "已停止",
-                    color = if (playing) cs.primary else cs.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelLarge,
-                )
-                Spacer(Modifier.weight(1f))
-                TextButton(
-                    onClick = onOpenSettings,
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                ) {
-                    Text("设置", color = cs.onSurfaceVariant)
-                }
-            }
-
-            Spacer(Modifier.height(2.dp))
-            WaveformPanel(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .padding(vertical = 4.dp),
-                playing = playing,
-                freq = freq,
-                wave = wave,
-            )
-
-            val isNoise = wave == AudioEngine.WAVE_NOISE
-            if (isNoise) {
-                Text(
-                    text = "白噪声",
+            val wide = maxWidth >= 600.dp
+            if (wide) {
+                Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 6.dp),
-                    textAlign = TextAlign.Center,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 44.sp,
-                    lineHeight = 48.sp,
-                    color = cs.onBackground,
-                )
-                Text(
-                    text = "白噪声覆盖全频段，频率控制已隐藏",
-                    color = cs.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelSmall,
-                )
-            } else {
-                Text(
-                    text = formatFreq(freq),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable { dialogOpen = true },
-                    textAlign = TextAlign.Center,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 44.sp,
-                    lineHeight = 48.sp,
-                    color = cs.onBackground,
-                )
-                Text(
-                    text = "点按数字输入频率 · 10 Hz ~ 20 kHz",
-                    color = cs.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelSmall,
-                )
-
-                Slider(
-                    value = freqToProgress(freq),
-                    onValueChange = { p ->
-                        engine.setFrequency(progressToFreq(p))
-                        freq = engine.getFrequency()
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(6.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .fillMaxSize()
+                        .padding(horizontal = 24.dp, vertical = 6.dp),
                 ) {
-                    Text(
-                        text = "预设",
-                        modifier = Modifier.width(40.dp),
-                        color = cs.onSurfaceVariant,
-                        style = MaterialTheme.typography.labelMedium,
-                    )
+                    MainHeader(playing = playing, onOpenSettings = onOpenSettings)
+                    Spacer(Modifier.height(6.dp))
                     Row(
-                        modifier = Modifier.weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
                     ) {
-                        listOf(100.0, 400.0, 1000.0, 10000.0).forEach { preset ->
-                            OutlinedButton(
-                                onClick = {
-                                    engine.setFrequency(preset)
-                                    freq = engine.getFrequency()
-                                },
+                        Column(
+                            modifier = Modifier
+                                .weight(1.15f)
+                                .fillMaxHeight()
+                                .verticalScroll(rememberScrollState()),
+                        ) {
+                            WaveformPanel(
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .height(40.dp),
-                                contentPadding = PaddingValues(0.dp),
-                                shape = CircleShape,
-                                border = BorderStroke(1.dp, cs.outline.copy(alpha = 0.7f)),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = cs.onSurfaceVariant,
-                                ),
-                            ) {
-                                Text(presetLabel(preset), fontSize = 13.sp, maxLines = 1)
-                            }
+                                    .fillMaxWidth()
+                                    .height(190.dp)
+                                    .padding(vertical = 4.dp),
+                                playing = playing,
+                                freq = freq,
+                                wave = wave,
+                            )
+                            FrequencySection(
+                                engine = engine,
+                                freq = freq,
+                                wave = wave,
+                                onFreqChange = { freq = it },
+                                onOpenDialog = { dialogOpen = true },
+                            )
+                        }
+                        Spacer(Modifier.width(24.dp))
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .verticalScroll(rememberScrollState()),
+                        ) {
+                            LevelWaveCard(
+                                engine = engine,
+                                levelDb = levelDb,
+                                wave = wave,
+                                onLevelChange = { levelDb = it },
+                                onWaveChange = { wave = it },
+                            )
                         }
                     }
                 }
-            }
-
-            Spacer(Modifier.height(10.dp))
-            Surface(
-                color = cs.surfaceContainerLow,
-                shape = RoundedCornerShape(20.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = "电平",
-                            color = cs.onSurfaceVariant,
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Slider(
-                            value = levelDb.toFloat(),
-                            onValueChange = { v ->
-                                engine.setLevelDb(v.toDouble())
-                                levelDb = engine.getLevelDb()
-                            },
-                            valueRange = -60f..0f,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            text = formatDb(levelDb),
-                            modifier = Modifier.width(88.dp),
-                            textAlign = TextAlign.End,
-                            fontFamily = FontFamily.Monospace,
-                            color = cs.onSurface,
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = "波形",
-                            color = cs.onSurfaceVariant,
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        val waves = listOf("正弦" to AudioEngine.WAVE_SINE, "白噪声" to AudioEngine.WAVE_NOISE)
-                        SingleChoiceSegmentedButtonRow(modifier = Modifier.weight(1f)) {
-                            waves.forEachIndexed { i, (label, w) ->
-                                SegmentedButton(
-                                    selected = wave == w,
-                                    onClick = {
-                                        wave = w
-                                        engine.setWaveform(w)
-                                    },
-                                    shape = SegmentedButtonDefaults.itemShape(index = i, count = waves.size),
-                                ) {
-                                    Text(label, fontSize = 13.sp)
-                                }
-                            }
-                        }
-                    }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 20.dp, vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    MainHeader(playing = playing, onOpenSettings = onOpenSettings)
+                    Spacer(Modifier.height(2.dp))
+                    WaveformPanel(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .padding(vertical = 4.dp),
+                        playing = playing,
+                        freq = freq,
+                        wave = wave,
+                    )
+                    FrequencySection(
+                        engine = engine,
+                        freq = freq,
+                        wave = wave,
+                        onFreqChange = { freq = it },
+                        onOpenDialog = { dialogOpen = true },
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    LevelWaveCard(
+                        engine = engine,
+                        levelDb = levelDb,
+                        wave = wave,
+                        onLevelChange = { levelDb = it },
+                        onWaveChange = { wave = it },
+                    )
                 }
             }
         }
@@ -701,3 +612,179 @@ private fun presetLabel(preset: Double): String = when (preset) {
     1000.0 -> "1 kHz"
     else -> "10 kHz"
 }
+
+@Composable
+private fun MainHeader(playing: Boolean, onOpenSettings: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .size(10.dp)
+                .clip(CircleShape)
+                .background(if (playing) cs.primary else cs.onSurfaceVariant)
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = if (playing) "正在输出" else "已停止",
+            color = if (playing) cs.primary else cs.onSurfaceVariant,
+            style = MaterialTheme.typography.labelLarge,
+        )
+        Spacer(Modifier.weight(1f))
+        Surface(
+            onClick = onOpenSettings,
+            modifier = Modifier.size(44.dp),
+            shape = CircleShape,
+            color = cs.surfaceContainerHigh,
+            contentColor = cs.onSurfaceVariant,
+        ) {
+            Box(contentAlignment = Alignment.Center) { SettingsGearGlyph() }
+        }
+    }
+}
+
+@Composable
+private fun FrequencySection(
+    engine: AudioEngine,
+    freq: Double,
+    wave: Int,
+    onFreqChange: (Double) -> Unit,
+    onOpenDialog: () -> Unit,
+) {
+    val cs = MaterialTheme.colorScheme
+    if (wave == AudioEngine.WAVE_NOISE) {
+        Text(
+            text = "白噪声",
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 6.dp),
+            textAlign = TextAlign.Center,
+            fontWeight = FontWeight.Bold,
+            fontSize = 44.sp,
+            lineHeight = 48.sp,
+            color = cs.onBackground,
+        )
+        Text(
+            text = "白噪声覆盖全频段，频率控制已隐藏",
+            color = cs.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall,
+        )
+    } else {
+        Text(
+            text = formatFreq(freq),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .clickable { onOpenDialog() },
+            textAlign = TextAlign.Center,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Bold,
+            fontSize = 44.sp,
+            lineHeight = 48.sp,
+            color = cs.onBackground,
+        )
+        Text(
+            text = "点按数字输入频率 · 10 Hz ~ 20 kHz",
+            color = cs.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall,
+        )
+        Slider(
+            value = freqToProgress(freq),
+            onValueChange = { p ->
+                engine.setFrequency(progressToFreq(p))
+                onFreqChange(engine.getFrequency())
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(6.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            listOf(100.0, 400.0, 1000.0, 10000.0).forEach { preset ->
+                OutlinedButton(
+                    onClick = {
+                        engine.setFrequency(preset)
+                        onFreqChange(engine.getFrequency())
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(40.dp),
+                    contentPadding = PaddingValues(0.dp),
+                    shape = CircleShape,
+                    border = BorderStroke(1.dp, cs.outline.copy(alpha = 0.7f)),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = cs.onSurfaceVariant,
+                    ),
+                ) {
+                    Text(
+                        presetLabel(preset),
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LevelWaveCard(
+    engine: AudioEngine,
+    levelDb: Double,
+    wave: Int,
+    onLevelChange: (Double) -> Unit,
+    onWaveChange: (Int) -> Unit,
+) {
+    val cs = MaterialTheme.colorScheme
+    Surface(
+        color = cs.surfaceContainerLow,
+        shape = RoundedCornerShape(20.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Slider(
+                    value = levelDb.toFloat(),
+                    onValueChange = { v ->
+                        engine.setLevelDb(v.toDouble())
+                        onLevelChange(engine.getLevelDb())
+                    },
+                    valueRange = -60f..0f,
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = formatDb(levelDb),
+                    modifier = Modifier.width(88.dp),
+                    textAlign = TextAlign.End,
+                    fontFamily = FontFamily.Monospace,
+                    color = cs.onSurface,
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+            FlClashSegmented(
+                options = listOf("正弦", "白噪声"),
+                selectedIndex = if (wave == AudioEngine.WAVE_NOISE) 1 else 0,
+                onSelect = { index ->
+                    val w = if (index == 1) AudioEngine.WAVE_NOISE else AudioEngine.WAVE_SINE
+                    engine.setWaveform(w)
+                    onWaveChange(w)
+                },
+                modifier = Modifier.fillMaxWidth(),
+                itemHeight = 52.dp,
+                iconContent = { index, _ ->
+                    if (index == 0) SineGlyph() else NoiseGlyph()
+                },
+            )
+        }
+    }
+}
+

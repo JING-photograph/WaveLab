@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -16,24 +17,25 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -43,7 +45,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import java.io.File
+import java.util.Locale
 
 @Composable
 fun SettingsScreen(
@@ -60,7 +63,43 @@ fun SettingsScreen(
 
     var checking by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<UpdateResult?>(null) }
-    var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
+    var dialogInfo by remember { mutableStateOf<UpdateInfo?>(null) }
+    var downloading by remember { mutableStateOf(false) }
+    var downloadPercent by remember { mutableIntStateOf(0) }
+    var downloaded by remember { mutableStateOf<File?>(null) }
+    var installHint by remember { mutableStateOf<String?>(null) }
+
+    fun startCheck() {
+        checking = true
+        result = null
+        downloaded = null
+        installHint = null
+        dialogInfo = null
+        UpdateChecker.check { r ->
+            checking = false
+            result = r
+            if (r is UpdateResult.Available) dialogInfo = r.info
+        }
+    }
+
+    fun startDownload(info: UpdateInfo) {
+        downloading = true
+        downloadPercent = 0
+        installHint = null
+        UpdateChecker.download(
+            context = context,
+            info = info,
+            onProgress = { downloadPercent = it },
+            onResult = { file, error ->
+                downloading = false
+                if (file != null) {
+                    downloaded = file
+                } else {
+                    result = UpdateResult.Failed(error ?: "下载失败")
+                }
+            },
+        )
+    }
 
     Scaffold(
         containerColor = cs.background,
@@ -73,16 +112,27 @@ fun SettingsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 6.dp),
         ) {
-            TextButton(
-                onClick = onBack,
-                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
-            ) { Text("← 返回") }
-            Text(
-                text = "设置",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = cs.onBackground,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(
+                    onClick = onBack,
+                    modifier = Modifier.size(48.dp),
+                    shape = CircleShape,
+                    color = cs.surfaceContainerHigh,
+                    contentColor = cs.onSurface,
+                ) {
+                    Box(contentAlignment = Alignment.Center) { BackArrowGlyph() }
+                }
+                Spacer(Modifier.width(14.dp))
+                Text(
+                    text = "设置",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = cs.onBackground,
+                )
+            }
             Spacer(Modifier.height(14.dp))
 
             SectionTitle("显示")
@@ -94,9 +144,10 @@ fun SettingsScreen(
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                     SwitchRow(
                         title = "屏幕常亮",
-                        subtitle = "应用在前台时保持屏幕点亮",
+                        subtitle = "播放时保持屏幕点亮",
                         checked = keepAwake,
                         onChange = onKeepAwakeChange,
+                        icon = { ScreenGlyph() },
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
@@ -105,19 +156,23 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodyLarge,
                     )
                     Spacer(Modifier.height(6.dp))
-                    val labels = listOf("跟随系统", "浅色", "深色")
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        labels.forEachIndexed { i, label ->
-                            SegmentedButton(
-                                selected = theme == i,
-                                onClick = { onThemeChange(i) },
-                                shape = SegmentedButtonDefaults.itemShape(index = i, count = labels.size),
-                                icon = {},
-                            ) {
-                                Text(label, fontSize = 13.sp)
+                    FlClashSegmented(
+                        options = listOf("跟随系统", "浅色", "深色"),
+                        selectedIndex = theme,
+                        onSelect = onThemeChange,
+                        modifier = Modifier.fillMaxWidth(),
+                        itemHeight = 58.dp,
+                        iconContent = { index, selected ->
+                            when (index) {
+                                0 -> AutoThemeGlyph()
+                                1 -> SunGlyph()
+                                else -> MoonGlyph(
+                                    cutout = if (selected) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                )
                             }
-                        }
-                    }
+                        },
+                    )
                     Spacer(Modifier.height(8.dp))
                 }
             }
@@ -135,6 +190,7 @@ fun SettingsScreen(
                         subtitle = "锁屏或切到后台继续输出",
                         checked = backgroundPlay,
                         onChange = onBackgroundPlayChange,
+                        icon = { PlayGlyph() },
                     )
                 }
             }
@@ -162,22 +218,14 @@ fun SettingsScreen(
                         }
                         Spacer(Modifier.width(8.dp))
                         Button(
-                            onClick = {
-                                checking = true
-                                result = null
-                                UpdateChecker.check { r ->
-                                    checking = false
-                                    result = r
-                                    if (r is UpdateResult.Available) updateInfo = r.info
-                                }
-                            },
-                            enabled = !checking,
+                            onClick = { startCheck() },
+                            enabled = !checking && !downloading,
                         ) {
                             Text(if (checking) "检查中…" else "检查更新")
                         }
                     }
                     Spacer(Modifier.height(8.dp))
-                    val text = when (val r = result) {
+                    val statusText = when (val r = result) {
                         null -> "关联 GitHub 仓库后可检查更新"
                         UpdateResult.NoSource -> "未配置更新源（UpdateChecker.kt）"
                         UpdateResult.UpToDate -> "已是最新版本"
@@ -185,31 +233,98 @@ fun SettingsScreen(
                         is UpdateResult.Failed -> "检查失败：${r.message}"
                     }
                     Text(
-                        text = text,
+                        text = statusText,
                         color = cs.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall,
                     )
+
+                    val available = result as? UpdateResult.Available
+                    when {
+                        downloading -> {
+                            Spacer(Modifier.height(8.dp))
+                            LinearProgressIndicator(
+                                progress = { downloadPercent / 100f },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = "正在下载 $downloadPercent%",
+                                color = cs.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        }
+
+                        downloaded != null -> {
+                            Spacer(Modifier.height(8.dp))
+                            Button(onClick = {
+                                val file = downloaded ?: return@Button
+                                val opened = UpdateChecker.install(context, file)
+                                installHint = if (opened) {
+                                    "已打开系统安装器，请确认安装"
+                                } else {
+                                    "请允许“安装未知应用”后，再点一次安装"
+                                }
+                            }) {
+                                Text(
+                                    text = if (available != null) {
+                                        "安装 v${available.info.latestVersion}"
+                                    } else {
+                                        "安装更新"
+                                    }
+                                )
+                            }
+                        }
+
+                        available != null -> {
+                            Spacer(Modifier.height(8.dp))
+                            Button(onClick = { startDownload(available.info) }) {
+                                Text("下载更新")
+                            }
+                        }
+                    }
+                    installHint?.let {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = it,
+                            color = cs.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                 }
             }
             Spacer(Modifier.height(24.dp))
         }
     }
 
-    updateInfo?.let { info ->
+    dialogInfo?.let { info ->
         AlertDialog(
-            onDismissRequest = { updateInfo = null },
+            onDismissRequest = { dialogInfo = null },
             title = { Text("发现新版本 ${info.latestVersion}") },
-            text = { Text(info.body.ifBlank { "前往发布页查看更新内容。" }) },
+            text = {
+                Column {
+                    val sizeText = if (info.apkSize > 0) {
+                        String.format(Locale.US, "安装包 %.1f MB", info.apkSize / 1048576.0)
+                    } else {
+                        "未找到 APK 附件"
+                    }
+                    Text(
+                        text = sizeText,
+                        color = cs.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(info.body.ifBlank { "前往发布页查看更新内容。" })
+                }
+            },
             confirmButton = {
                 TextButton(onClick = {
-                    updateInfo = null
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(info.htmlUrl))
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    runCatching { context.startActivity(intent) }
-                }) { Text("打开发布页") }
+                    val i = dialogInfo
+                    dialogInfo = null
+                    if (i != null) startDownload(i)
+                }) { Text("下载并安装") }
             },
             dismissButton = {
-                TextButton(onClick = { updateInfo = null }) { Text("稍后") }
+                TextButton(onClick = { dialogInfo = null }) { Text("稍后") }
             },
         )
     }
@@ -231,6 +346,7 @@ private fun SwitchRow(
     subtitle: String,
     checked: Boolean,
     onChange: (Boolean) -> Unit,
+    icon: @Composable (() -> Unit)? = null,
 ) {
     val cs = MaterialTheme.colorScheme
     Row(
@@ -241,6 +357,17 @@ private fun SwitchRow(
             .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (icon != null) {
+            Surface(
+                modifier = Modifier.size(44.dp),
+                shape = RoundedCornerShape(14.dp),
+                color = if (checked) cs.primary else cs.surfaceContainerHigh,
+                contentColor = if (checked) cs.onPrimary else cs.onSurfaceVariant,
+            ) {
+                Box(contentAlignment = Alignment.Center) { icon() }
+            }
+            Spacer(Modifier.width(12.dp))
+        }
         Column(Modifier.weight(1f)) {
             Text(
                 text = title,
@@ -254,6 +381,9 @@ private fun SwitchRow(
             )
         }
         Spacer(Modifier.width(12.dp))
-        Switch(checked = checked, onCheckedChange = onChange)
+        Switch(
+            checked = checked,
+            onCheckedChange = onChange,
+        )
     }
 }
