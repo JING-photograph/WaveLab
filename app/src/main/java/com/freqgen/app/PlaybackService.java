@@ -22,6 +22,19 @@ public class PlaybackService extends Service {
     private static final String CHANNEL_ID = "playback";
     private static final int NOTIF_ID = 1;
 
+    private final android.os.Handler mainHandler =
+            new android.os.Handler(android.os.Looper.getMainLooper());
+    private final AudioEngine.PlaybackListener playbackListener = playing -> {
+        if (!playing) {
+            mainHandler.post(() -> {
+                if (!AudioEngine.get().isPlaying()) {
+                    stopForeground(STOP_FOREGROUND_REMOVE);
+                    stopSelf();
+                }
+            });
+        }
+    };
+
     @Override
     public void onCreate() {
         super.onCreate();
@@ -30,6 +43,7 @@ public class PlaybackService extends Service {
         ch.setDescription("频率发生器输出期间显示的通知");
         ch.setShowBadge(false);
         getSystemService(NotificationManager.class).createNotificationChannel(ch);
+        AudioEngine.get().addListener(playbackListener);
     }
 
     @Override
@@ -48,12 +62,16 @@ public class PlaybackService extends Service {
         } else {
             startForeground(NOTIF_ID, n);
         }
-        AudioEngine.get().start();
+        if (!AudioEngine.get().start()) {
+            stopForeground(STOP_FOREGROUND_REMOVE);
+            stopSelf();
+        }
         return START_NOT_STICKY;
     }
 
     @Override
     public void onDestroy() {
+        AudioEngine.get().removeListener(playbackListener);
         stopForeground(STOP_FOREGROUND_REMOVE);
         super.onDestroy();
     }

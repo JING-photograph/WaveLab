@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -83,6 +84,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.math.ln
@@ -180,7 +184,20 @@ private fun FreqGenApp() {
     var themeMode by remember { mutableStateOf(prefs.getInt(AppPrefs.KEY_THEME, 0)) }
     var keepAwake by remember { mutableStateOf(prefs.getBoolean(AppPrefs.KEY_KEEP_AWAKE, false)) }
     var backgroundPlay by remember { mutableStateOf(prefs.getBoolean(AppPrefs.KEY_BACKGROUND, false)) }
+    var rememberParams by remember { mutableStateOf(prefs.getBoolean(AppPrefs.KEY_REMEMBER_PARAMS, false)) }
     var screen by rememberSaveable { mutableStateOf("main") }
+
+    val engine = remember { AudioEngine.get() }
+    var enginePlaying by remember { mutableStateOf(engine.isPlaying()) }
+    DisposableEffect(engine) {
+        val listener = AudioEngine.PlaybackListener { playing ->
+            view.post { enginePlaying = playing }
+        }
+        engine.addListener(listener)
+        onDispose { engine.removeListener(listener) }
+    }
+
+    BackHandler(enabled = screen == "settings") { screen = "main" }
 
     val systemDark = isSystemInDarkTheme()
     val dark = when (themeMode) {
@@ -199,8 +216,8 @@ private fun FreqGenApp() {
         )
     }
 
-    DisposableEffect(keepAwake) {
-        view.keepScreenOn = keepAwake
+    DisposableEffect(keepAwake, enginePlaying) {
+        view.keepScreenOn = keepAwake && enginePlaying
         onDispose { view.keepScreenOn = false }
     }
 
@@ -226,6 +243,11 @@ private fun FreqGenApp() {
                     keepAwake = enabled
                     prefs.edit().putBoolean(AppPrefs.KEY_KEEP_AWAKE, enabled).apply()
                 },
+                rememberParams = rememberParams,
+                onRememberParamsChange = { enabled ->
+                    rememberParams = enabled
+                    prefs.edit().putBoolean(AppPrefs.KEY_REMEMBER_PARAMS, enabled).apply()
+                },
                 backgroundPlay = backgroundPlay,
                 onBackgroundPlayChange = { enabled ->
                     backgroundPlay = enabled
@@ -247,6 +269,8 @@ private fun FreqGenApp() {
         } else {
             MainScreen(
                 backgroundPlay = backgroundPlay,
+                rememberParams = rememberParams,
+                playing = enginePlaying,
                 onOpenSettings = { screen = "settings" },
                 ensureNotificationPermission = { ensureNotificationPermission() },
             )
@@ -257,23 +281,28 @@ private fun FreqGenApp() {
 @Composable
 private fun MainScreen(
     backgroundPlay: Boolean,
+    rememberParams: Boolean,
+    playing: Boolean,
     onOpenSettings: () -> Unit,
     ensureNotificationPermission: () -> Unit,
 ) {
     val engine = remember { AudioEngine.get() }
     val context = LocalContext.current
+    val prefs = remember { AppPrefs.get(context) }
 
     var freq by remember { mutableStateOf(engine.getFrequency()) }
     var levelDb by remember { mutableStateOf(engine.getLevelDb()) }
     var wave by remember { mutableStateOf(engine.getWaveform()) }
-    var playing by remember { mutableStateOf(engine.isPlaying()) }
     var dialogOpen by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
-        while (true) {
-            playing = engine.isPlaying()
-            delay(100)
-        }
+    LaunchedEffect(freq, levelDb, wave, rememberParams) {
+        if (!rememberParams) return@LaunchedEffect
+        delay(400)
+        prefs.edit()
+            .putFloat(AppPrefs.KEY_FREQ, freq.toFloat())
+            .putFloat(AppPrefs.KEY_LEVEL_DB, levelDb.toFloat())
+            .putInt(AppPrefs.KEY_WAVE, wave)
+            .apply()
     }
 
     val cs = MaterialTheme.colorScheme
@@ -306,7 +335,6 @@ private fun MainScreen(
                                         Toast.makeText(context, "音频输出初始化失败", Toast.LENGTH_SHORT).show()
                                     }
                                 }
-                                playing = engine.isPlaying()
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -454,15 +482,43 @@ private fun WaveformPanel(
     wave: Int,
 ) {
     val cs = MaterialTheme.colorScheme
+    val context = LocalContext.current
     val engine = remember { AudioEngine.get() }
     var tick by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) {
+    var resumed by remember { mutableStateOf(true) }
+    val scopeBuffer = remember { FloatArray(AudioEngine.SCOPE_SIZE) }
+    val wavePath = remember { Path() }
+
+    DisposableEffect(Unit) {
+        val owner = context as? LifecycleOwner
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> {
+                    resumed = true
+                    engine.setScopeEnabled(true)
+                }
+                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> {
+                    resumed = false
+                    engine.setScopeEnabled(false)
+                }
+                else -> {}
+            }
+        }
+        owner?.lifecycle?.addObserver(observer)
+        engine.setScopeEnabled(true)
+        onDispose {
+            owner?.lifecycle?.removeObserver(observer)
+            engine.setScopeEnabled(false)
+        }
+    }
+
+    LaunchedEffect(playing, resumed) {
+        if (!playing || !resumed) return@LaunchedEffect
         while (true) {
             delay(33)
             tick++
         }
     }
-    val frame = tick
 
     Column(modifier) {
         Row(
@@ -490,7 +546,7 @@ private fun WaveformPanel(
                 .clip(RoundedCornerShape(16.dp))
                 .background(cs.surfaceContainer),
         ) {
-            if (frame < 0) return@Canvas
+            if (tick < 0) return@Canvas
             val mid = size.height / 2f
             val grid = cs.outlineVariant.copy(alpha = 0.55f)
             drawLine(grid, Offset(0f, mid), Offset(size.width, mid), strokeWidth = 1f)
@@ -507,27 +563,28 @@ private fun WaveformPanel(
                     .toInt()
                     .coerceIn(128, AudioEngine.SCOPE_SIZE)
             }
-            val buf = FloatArray(count)
-            engine.readScope(buf)
+            engine.readScope(scopeBuffer)
             val gain = engine.getGain().coerceAtLeast(0.001)
             val amp = size.height * 0.42f
             val step = (count / 400).coerceAtLeast(1)
-            val path = Path()
+            wavePath.reset()
             var first = true
             var i = 0
+            val base = scopeBuffer.size - count
             while (i < count) {
                 val x = size.width * i / (count - 1).coerceAtLeast(1)
-                val v = (buf[i].toDouble() / gain).coerceIn(-1.0, 1.0).toFloat()
+                val v = (scopeBuffer[base + i].toDouble() / gain)
+                    .coerceIn(-1.0, 1.0).toFloat()
                 val y = mid - v * amp
                 if (first) {
-                    path.moveTo(x, y)
+                    wavePath.moveTo(x, y)
                     first = false
                 } else {
-                    path.lineTo(x, y)
+                    wavePath.lineTo(x, y)
                 }
                 i += step
             }
-            drawPath(path, color = cs.primary, style = Stroke(width = 2.2.dp.toPx()))
+            drawPath(wavePath, color = cs.primary, style = Stroke(width = 2.2.dp.toPx()))
         }
     }
 }

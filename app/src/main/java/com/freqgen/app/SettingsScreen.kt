@@ -4,6 +4,7 @@ package com.freqgen.app
 
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,13 +39,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import java.io.File
 import java.util.Locale
 
@@ -52,6 +57,8 @@ import java.util.Locale
 fun SettingsScreen(
     keepAwake: Boolean,
     onKeepAwakeChange: (Boolean) -> Unit,
+    rememberParams: Boolean,
+    onRememberParamsChange: (Boolean) -> Unit,
     backgroundPlay: Boolean,
     onBackgroundPlayChange: (Boolean) -> Unit,
     theme: Int,
@@ -61,45 +68,25 @@ fun SettingsScreen(
     val context = LocalContext.current
     val cs = MaterialTheme.colorScheme
 
-    var checking by remember { mutableStateOf(false) }
-    var result by remember { mutableStateOf<UpdateResult?>(null) }
-    var dialogInfo by remember { mutableStateOf<UpdateInfo?>(null) }
-    var downloading by remember { mutableStateOf(false) }
-    var downloadPercent by remember { mutableIntStateOf(0) }
-    var downloaded by remember { mutableStateOf<File?>(null) }
-    var installHint by remember { mutableStateOf<String?>(null) }
-
-    fun startCheck() {
-        checking = true
-        result = null
-        downloaded = null
-        installHint = null
-        dialogInfo = null
-        UpdateChecker.check { r ->
-            checking = false
-            result = r
-            if (r is UpdateResult.Available) dialogInfo = r.info
-        }
+    var showLicenses by rememberSaveable { mutableStateOf(false) }
+    if (showLicenses) {
+        BackHandler { showLicenses = false }
+        LicensesScreen(onBack = { showLicenses = false })
+        return
     }
 
-    fun startDownload(info: UpdateInfo) {
-        downloading = true
-        downloadPercent = 0
-        installHint = null
-        UpdateChecker.download(
-            context = context,
-            info = info,
-            onProgress = { downloadPercent = it },
-            onResult = { file, error ->
-                downloading = false
-                if (file != null) {
-                    downloaded = file
-                } else {
-                    result = UpdateResult.Failed(error ?: "下载失败")
-                }
-            },
-        )
+    fun openUrl(url: String) {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { context.startActivity(intent) }
     }
+
+    val checking = UpdateManager.checking
+    val result = UpdateManager.result
+    val downloading = UpdateManager.downloading
+    val downloadPercent = UpdateManager.percent
+    val downloaded = UpdateManager.downloaded
+    val installHint = UpdateManager.installHint
 
     Scaffold(
         containerColor = cs.background,
@@ -192,6 +179,13 @@ fun SettingsScreen(
                         onChange = onBackgroundPlayChange,
                         icon = { PlayGlyph() },
                     )
+                    SwitchRow(
+                        title = "记住上次参数",
+                        subtitle = "下次启动恢复频率、电平和波形",
+                        checked = rememberParams,
+                        onChange = onRememberParamsChange,
+                        icon = { HistoryGlyph() },
+                    )
                 }
             }
 
@@ -218,7 +212,7 @@ fun SettingsScreen(
                         }
                         Spacer(Modifier.width(8.dp))
                         Button(
-                            onClick = { startCheck() },
+                            onClick = { UpdateManager.startCheck() },
                             enabled = !checking && !downloading,
                         ) {
                             Text(if (checking) "检查中…" else "检查更新")
@@ -226,7 +220,11 @@ fun SettingsScreen(
                     }
                     Spacer(Modifier.height(8.dp))
                     val statusText = when (val r = result) {
-                        null -> "关联 GitHub 仓库后可检查更新"
+                        null -> if (UpdateChecker.GITHUB_REPO.isBlank()) {
+                            "未配置更新源（UpdateChecker.kt）"
+                        } else {
+                            "点按“检查更新”获取最新版本"
+                        }
                         UpdateResult.NoSource -> "未配置更新源（UpdateChecker.kt）"
                         UpdateResult.UpToDate -> "已是最新版本"
                         is UpdateResult.Available -> "发现新版本 v${r.info.latestVersion}"
@@ -258,12 +256,7 @@ fun SettingsScreen(
                             Spacer(Modifier.height(8.dp))
                             Button(onClick = {
                                 val file = downloaded ?: return@Button
-                                val opened = UpdateChecker.install(context, file)
-                                installHint = if (opened) {
-                                    "已打开系统安装器，请确认安装"
-                                } else {
-                                    "请允许“安装未知应用”后，再点一次安装"
-                                }
+                                UpdateManager.install(context, file)
                             }) {
                                 Text(
                                     text = if (available != null) {
@@ -277,7 +270,7 @@ fun SettingsScreen(
 
                         available != null -> {
                             Spacer(Modifier.height(8.dp))
-                            Button(onClick = { startDownload(available.info) }) {
+                            Button(onClick = { UpdateManager.startDownload(context, available.info) }) {
                                 Text("下载更新")
                             }
                         }
@@ -290,18 +283,59 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
+                    Spacer(Modifier.height(4.dp))
+                    TextButton(
+                        onClick = { openUrl("https://github.com/wang-066/freqgen") },
+                        contentPadding = PaddingValues(0.dp),
+                    ) {
+                        Text(
+                            text = "GitHub 仓库 · wang-066/freqgen",
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+            SectionTitle("关于")
+            Surface(
+                color = cs.surfaceContainer,
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showLicenses = true }
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "开源许可",
+                        color = cs.onSurface,
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = "查看",
+                        color = cs.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                 }
             }
             Spacer(Modifier.height(24.dp))
         }
     }
 
-    dialogInfo?.let { info ->
+    val notesInfo = result as? UpdateResult.Available
+    if (UpdateManager.showNotes && notesInfo != null) {
+        val info = notesInfo.info
         AlertDialog(
-            onDismissRequest = { dialogInfo = null },
+            onDismissRequest = { UpdateManager.dismissNotes() },
             title = { Text("发现新版本 ${info.latestVersion}") },
             text = {
-                Column {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
                     val sizeText = if (info.apkSize > 0) {
                         String.format(Locale.US, "安装包 %.1f MB", info.apkSize / 1048576.0)
                     } else {
@@ -318,14 +352,124 @@ fun SettingsScreen(
             },
             confirmButton = {
                 TextButton(onClick = {
-                    val i = dialogInfo
-                    dialogInfo = null
-                    if (i != null) startDownload(i)
+                    UpdateManager.startDownload(context, info)
                 }) { Text("下载并安装") }
             },
             dismissButton = {
-                TextButton(onClick = { dialogInfo = null }) { Text("稍后") }
+                TextButton(onClick = { UpdateManager.dismissNotes() }) { Text("稍后") }
             },
+        )
+    }
+}
+
+@Composable
+private fun LicensesScreen(onBack: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    val licenseText = remember {
+        context.resources.openRawResource(R.raw.apache_license)
+            .bufferedReader()
+            .use { it.readText() }
+    }
+    Scaffold(
+        containerColor = cs.background,
+        contentWindowInsets = WindowInsets.safeDrawing,
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 6.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    onClick = onBack,
+                    modifier = Modifier.size(48.dp),
+                    shape = CircleShape,
+                    color = cs.surfaceContainerHigh,
+                    contentColor = cs.onSurface,
+                ) {
+                    Box(contentAlignment = Alignment.Center) { BackArrowGlyph() }
+                }
+                Spacer(Modifier.width(14.dp))
+                Text(
+                    text = "开源许可",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = cs.onBackground,
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+            Text(
+                text = "本应用使用以下开源组件，均以 Apache License 2.0 授权：",
+                color = cs.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Spacer(Modifier.height(8.dp))
+            Surface(
+                color = cs.surfaceContainer,
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    LicenseItem(
+                        name = "Jetpack Compose",
+                        detail = "androidx.compose.ui / foundation / runtime / material3",
+                    )
+                    LicenseItem(
+                        name = "AndroidX",
+                        detail = "activity / core / lifecycle / annotation / collection 等",
+                    )
+                    LicenseItem(
+                        name = "Kotlin",
+                        detail = "标准库与 kotlinx.coroutines",
+                    )
+                    Text(
+                        text = "以上组件的传递依赖同样适用 Apache License 2.0。",
+                        color = cs.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            SectionTitle("Apache License 2.0")
+            Surface(
+                color = cs.surfaceContainerLow,
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = licenseText,
+                    modifier = Modifier.padding(16.dp),
+                    color = cs.onSurfaceVariant,
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp,
+                    fontFamily = FontFamily.Monospace,
+                )
+            }
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun LicenseItem(name: String, detail: String) {
+    val cs = MaterialTheme.colorScheme
+    Column {
+        Text(
+            text = name,
+            color = cs.onSurface,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+        )
+        Text(
+            text = detail,
+            color = cs.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
         )
     }
 }

@@ -27,7 +27,14 @@ public final class AudioEngine {
     private volatile double freqTarget = 1000.0;
     private volatile double gainTarget = Math.pow(10.0, -24.0 / 20.0);
     private volatile int waveform = WAVE_SINE;
-    private volatile float peak = 0f;
+    private volatile boolean scopeEnabled = false;
+
+    private final java.util.concurrent.CopyOnWriteArrayList<PlaybackListener> listeners =
+            new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    public interface PlaybackListener {
+        void onPlaybackStateChanged(boolean playing);
+    }
 
     private final float[] scopeBuffer = new float[SCOPE_SIZE];
     private final Object scopeLock = new Object();
@@ -60,9 +67,27 @@ public final class AudioEngine {
         return waveform;
     }
 
-    /** Latest chunk peak in linear 0..1. */
-    public float getPeak() {
-        return peak;
+    public void addListener(PlaybackListener listener) {
+        if (listener != null) listeners.addIfAbsent(listener);
+    }
+
+    public void removeListener(PlaybackListener listener) {
+        if (listener != null) listeners.remove(listener);
+    }
+
+    private void notifyListeners(boolean playing) {
+        for (PlaybackListener listener : listeners) {
+            try {
+                listener.onPlaybackStateChanged(playing);
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    /** When disabled the audio thread skips all scope-buffer work. */
+    public void setScopeEnabled(boolean enabled) {
+        scopeEnabled = enabled;
+        if (!enabled) clearScope();
     }
 
     /** Copies the most recent output samples (linear, post-gain) into out. */
@@ -112,30 +137,41 @@ public final class AudioEngine {
         if (w == WAVE_SINE || w == WAVE_NOISE) waveform = w;
     }
 
-    public void start() {
+    /** Returns false when the audio track could not be initialised. */
+    public boolean start() {
+        boolean notify = false;
         synchronized (lock) {
-            if (playing) return;
+            if (playing) return true;
             if (worker != null) {
                 // A previous worker is still fading out; revive it.
                 playing = true;
-                return;
+                notify = true;
+            } else {
+                AudioTrack t = createTrack();
+                if (t == null) return false;
+                track = t;
+                playing = true;
+                worker = new Thread(() -> runLoop(t), "freqgen-audio");
+                worker.start();
+                notify = true;
             }
-            AudioTrack t = createTrack();
-            if (t == null) return;
-            track = t;
-            playing = true;
-            worker = new Thread(() -> runLoop(t), "freqgen-audio");
-            worker.start();
         }
+        if (notify) notifyListeners(true);
+        return true;
     }
 
     public void stop() {
         Thread w;
+        boolean notify = false;
         synchronized (lock) {
             if (!playing && worker == null) return;
-            playing = false;
+            if (playing) {
+                playing = false;
+                notify = true;
+            }
             w = worker;
         }
+        if (notify) notifyListeners(false);
         if (w != null && w != Thread.currentThread()) {
             try {
                 w.join(200);
@@ -188,7 +224,7 @@ public final class AudioEngine {
                 double targetGain = want ? gainTarget : 0.0;
                 double ft = freqTarget;
                 int wv = waveform;
-                float peakNow = 0f;
+                boolean captureScope = scopeEnabled;
 
                 for (int i = 0; i < frames; i++) {
                     curFreq += (ft - curFreq) * kFreq;
@@ -207,17 +243,14 @@ public final class AudioEngine {
                     double v = s * curGain;
                     if (v > 1.0) v = 1.0;
                     else if (v < -1.0) v = -1.0;
-                    double a = v < 0 ? -v : v;
-                    if (a > peakNow) peakNow = (float) a;
-                    mono[i] = (float) v;
+                    if (captureScope) mono[i] = (float) v;
 
                     short pcm = (short) Math.round(v * 32767.0);
                     int j = i * 2;
                     buf[j] = pcm;
                     buf[j + 1] = pcm;
                 }
-                peak = peakNow;
-                pushScope(mono);
+                if (captureScope) pushScope(mono);
 
                 int off = 0;
                 int total = frames * 2;
@@ -238,14 +271,18 @@ public final class AudioEngine {
                 t.release();
             } catch (Exception ignored) {
             }
+            boolean notify = false;
             synchronized (lock) {
                 if (worker == Thread.currentThread()) {
                     worker = null;
                     track = null;
-                    playing = false;
+                    if (playing) {
+                        playing = false;
+                        notify = true;
+                    }
                 }
             }
-            peak = 0f;
+            if (notify) notifyListeners(false);
             clearScope();
         }
     }

@@ -262,6 +262,28 @@ fun SettingsGearGlyph(modifier: Modifier = Modifier) {
 }
 
 @Composable
+fun HistoryGlyph(modifier: Modifier = Modifier) {
+    val color = LocalContentColor.current
+    Canvas(modifier.size(20.dp)) {
+        val c = center
+        val s = size.minDimension
+        val r = s * 0.30f
+        drawArc(
+            color = color,
+            startAngle = -50f,
+            sweepAngle = 290f,
+            useCenter = false,
+            topLeft = Offset(c.x - r, c.y - r),
+            size = Size(r * 2f, r * 2f),
+            style = Stroke(width = 1.9.dp.toPx(), cap = StrokeCap.Round),
+        )
+        // clock hands
+        drawLine(color, c, Offset(c.x, c.y - r * 0.55f), strokeWidth = 1.9.dp.toPx(), cap = StrokeCap.Round)
+        drawLine(color, c, Offset(c.x + r * 0.45f, c.y), strokeWidth = 1.9.dp.toPx(), cap = StrokeCap.Round)
+    }
+}
+
+@Composable
 fun PlayGlyph(modifier: Modifier = Modifier) {
     val color = LocalContentColor.current
     Canvas(modifier.size(20.dp)) {

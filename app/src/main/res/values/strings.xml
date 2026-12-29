@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">频率发生器</string>
-    <string name="version_line">v0.1.0 · 空壳</string>
-    <string name="shell_note">构建链验证通过</string>
 </resources>

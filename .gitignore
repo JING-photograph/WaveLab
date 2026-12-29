@@ -4,8 +4,12 @@
 build/
 app/build/
 
-# Local machine config
+# Local machine config / signing keys
 local.properties
+*.jks
+*.keystore
+*.pk8
+*.pem
 
 # IDE
 .idea/

@@ -10,6 +10,10 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.FileProvider
 import androidx.core.content.pm.PackageInfoCompat
 import org.json.JSONObject
@@ -43,10 +47,11 @@ sealed interface UpdateResult {
  * to the system package installer after verifying package name, version and
  * signing certificate against the running app.
  *
- * Fill GITHUB_REPO ("owner/repo") after the repository is pushed to GitHub.
+ * GITHUB_REPO points at the project's GitHub repository; it must be public
+ * and have a Release with an APK asset for the update check to succeed.
  */
 object UpdateChecker {
-    const val GITHUB_REPO = ""
+    const val GITHUB_REPO = "wang-066/freqgen"
 
     private val executor = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
@@ -68,8 +73,11 @@ object UpdateChecker {
                     conn.readTimeout = 10_000
                     conn.setRequestProperty("Accept", "application/vnd.github+json")
                     conn.setRequestProperty("User-Agent", "freqgen/${BuildConfig.VERSION_NAME}")
-                    if (conn.responseCode != 200) {
-                        UpdateResult.Failed("GitHub 返回 ${conn.responseCode}")
+                    val code = conn.responseCode
+                    if (code == 404) {
+                        UpdateResult.Failed("仓库不存在或未公开（404）")
+                    } else if (code != 200) {
+                        UpdateResult.Failed("GitHub 返回 $code")
                     } else {
                         val text = conn.inputStream.bufferedReader().use { it.readText() }
                         val json = JSONObject(text)
@@ -277,5 +285,72 @@ object UpdateChecker {
             if (x != y) return x.compareTo(y)
         }
         return 0
+    }
+}
+
+/** Process-wide update flow state so it survives navigation and rotation. */
+object UpdateManager {
+    var checking by mutableStateOf(false)
+        private set
+    var result by mutableStateOf<UpdateResult?>(null)
+        private set
+    var downloading by mutableStateOf(false)
+        private set
+    var percent by mutableIntStateOf(0)
+        private set
+    var downloaded by mutableStateOf<File?>(null)
+        private set
+    var installHint by mutableStateOf<String?>(null)
+        private set
+    var showNotes by mutableStateOf(false)
+        private set
+
+    fun startCheck() {
+        if (checking || downloading) return
+        checking = true
+        result = null
+        downloaded = null
+        installHint = null
+        showNotes = false
+        UpdateChecker.check { r ->
+            checking = false
+            result = r
+            showNotes = r is UpdateResult.Available
+        }
+    }
+
+    fun dismissNotes() {
+        showNotes = false
+    }
+
+    fun startDownload(context: Context, info: UpdateInfo) {
+        if (downloading) return
+        showNotes = false
+        downloading = true
+        percent = 0
+        installHint = null
+        downloaded = null
+        UpdateChecker.download(
+            context = context.applicationContext,
+            info = info,
+            onProgress = { percent = it },
+            onResult = { file, error ->
+                downloading = false
+                if (file != null) {
+                    downloaded = file
+                } else {
+                    result = UpdateResult.Failed(error ?: "下载失败")
+                }
+            },
+        )
+    }
+
+    fun install(context: Context, apk: File) {
+        val opened = UpdateChecker.install(context, apk)
+        installHint = if (opened) {
+            "已打开系统安装器，请确认安装"
+        } else {
+            "请允许“安装未知应用”后，再点一次安装"
+        }
     }
 }
