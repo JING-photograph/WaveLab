@@ -25,6 +25,7 @@
             android:exported="true"
             android:theme="@android:style/Theme.NoDisplay"
             android:noHistory="true"
+            android:relinquishTaskIdentity="true"
             android:excludeFromRecents="true" />
 
         <activity-alias

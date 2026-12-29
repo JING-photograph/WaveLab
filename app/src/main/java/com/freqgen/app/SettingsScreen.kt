@@ -48,6 +48,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.File
@@ -371,6 +372,16 @@ private fun LicensesScreen(onBack: () -> Unit) {
             .bufferedReader()
             .use { it.readText() }
     }
+    val licenseBlocks = remember(licenseText) {
+        licenseText.replace("\r\n", "\n")
+            .split(Regex("\\n\\s*\\n"))
+            .map { block ->
+                block.lines().joinToString(" ") { it.trim() }
+                    .replace(Regex("\\s+"), " ")
+                    .trim()
+            }
+            .filter { it.isNotEmpty() }
+    }
     Scaffold(
         containerColor = cs.background,
         contentWindowInsets = WindowInsets.safeDrawing,
@@ -402,7 +413,7 @@ private fun LicensesScreen(onBack: () -> Unit) {
             }
             Spacer(Modifier.height(14.dp))
             Text(
-                text = "本应用使用以下开源组件，均以 Apache License 2.0 授权：",
+                text = "开源组件均以 Apache License 2.0 授权",
                 color = cs.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -418,18 +429,18 @@ private fun LicensesScreen(onBack: () -> Unit) {
                 ) {
                     LicenseItem(
                         name = "Jetpack Compose",
-                        detail = "androidx.compose.ui / foundation / runtime / material3",
+                        detail = "ui · foundation · runtime · material3",
                     )
                     LicenseItem(
                         name = "AndroidX",
-                        detail = "activity / core / lifecycle / annotation / collection 等",
+                        detail = "activity · core · lifecycle 等",
                     )
                     LicenseItem(
                         name = "Kotlin",
                         detail = "标准库与 kotlinx.coroutines",
                     )
                     Text(
-                        text = "以上组件的传递依赖同样适用 Apache License 2.0。",
+                        text = "传递依赖同样适用 Apache 2.0",
                         color = cs.onSurfaceVariant,
                         style = MaterialTheme.typography.labelSmall,
                     )
@@ -442,14 +453,22 @@ private fun LicensesScreen(onBack: () -> Unit) {
                 shape = RoundedCornerShape(20.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(
-                    text = licenseText,
+                Column(
                     modifier = Modifier.padding(16.dp),
-                    color = cs.onSurfaceVariant,
-                    fontSize = 11.sp,
-                    lineHeight = 15.sp,
-                    fontFamily = FontFamily.Monospace,
-                )
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    licenseBlocks.forEachIndexed { index, block ->
+                        Text(
+                            text = block,
+                            modifier = Modifier.fillMaxWidth(),
+                            color = cs.onSurfaceVariant,
+                            fontSize = if (index == 0) 15.sp else 12.sp,
+                            lineHeight = if (index == 0) 20.sp else 18.sp,
+                            fontWeight = if (index <= 2) FontWeight.SemiBold else FontWeight.Normal,
+                            textAlign = if (index <= 2) TextAlign.Center else TextAlign.Start,
+                        )
+                    }
+                }
             }
             Spacer(Modifier.height(24.dp))
         }

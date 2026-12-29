@@ -22,7 +22,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -192,6 +191,7 @@ private fun FreqGenApp() {
     var backgroundPlay by remember { mutableStateOf(prefs.getBoolean(AppPrefs.KEY_BACKGROUND, false)) }
     var rememberParams by remember { mutableStateOf(prefs.getBoolean(AppPrefs.KEY_REMEMBER_PARAMS, false)) }
     var screen by rememberSaveable { mutableStateOf("main") }
+    val layout = rememberAppLayout()
 
     val engine = remember { AudioEngine.get() }
     var enginePlaying by remember { mutableStateOf(engine.isPlaying()) }
@@ -274,6 +274,7 @@ private fun FreqGenApp() {
             )
         } else {
             MainScreen(
+                layout = layout,
                 backgroundPlay = backgroundPlay,
                 rememberParams = rememberParams,
                 playing = enginePlaying,
@@ -286,6 +287,7 @@ private fun FreqGenApp() {
 
 @Composable
 private fun MainScreen(
+    layout: AppLayout,
     backgroundPlay: Boolean,
     rememberParams: Boolean,
     playing: Boolean,
@@ -368,17 +370,12 @@ private fun MainScreen(
             }
         },
     ) { padding ->
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-        ) {
-            val wide = maxWidth >= 600.dp && maxWidth > maxHeight
-            if (wide) {
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+            if (layout.twoPane) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 24.dp, vertical = 6.dp),
+                        .padding(horizontal = layout.horizontalPadding, vertical = 6.dp),
                 ) {
                     MainHeader(playing = playing, onOpenSettings = onOpenSettings)
                     Spacer(Modifier.height(6.dp))
@@ -431,9 +428,9 @@ private fun MainScreen(
                 Column(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .widthIn(max = 560.dp)
+                        .widthIn(max = layout.singleColumnMaxWidth)
                         .fillMaxSize()
-                        .padding(horizontal = 20.dp, vertical = 6.dp),
+                        .padding(horizontal = layout.horizontalPadding, vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     MainHeader(playing = playing, onOpenSettings = onOpenSettings)
