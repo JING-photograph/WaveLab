@@ -14,6 +14,7 @@ public final class AudioEngine {
     public static final double MAX_FREQ = 20000.0;
     public static final int WAVE_SINE = 0;
     public static final int WAVE_NOISE = 1;
+    public static final int SCOPE_SIZE = 4096;
 
     private static final AudioEngine INSTANCE = new AudioEngine();
 
@@ -27,6 +28,10 @@ public final class AudioEngine {
     private volatile double gainTarget = Math.pow(10.0, -24.0 / 20.0);
     private volatile int waveform = WAVE_SINE;
     private volatile float peak = 0f;
+
+    private final float[] scopeBuffer = new float[SCOPE_SIZE];
+    private final Object scopeLock = new Object();
+    private int scopePos = 0;
 
     private AudioTrack track;
     private Thread worker;
@@ -58,6 +63,36 @@ public final class AudioEngine {
     /** Latest chunk peak in linear 0..1. */
     public float getPeak() {
         return peak;
+    }
+
+    /** Copies the most recent output samples (linear, post-gain) into out. */
+    public void readScope(float[] out) {
+        synchronized (scopeLock) {
+            int n = Math.min(out.length, SCOPE_SIZE);
+            int start = (scopePos - n) % SCOPE_SIZE;
+            if (start < 0) start += SCOPE_SIZE;
+            for (int i = 0; i < n; i++) {
+                out[i] = scopeBuffer[(start + i) % SCOPE_SIZE];
+            }
+            for (int i = n; i < out.length; i++) out[i] = 0f;
+        }
+    }
+
+    private void pushScope(float[] mono) {
+        synchronized (scopeLock) {
+            for (int i = 0; i < mono.length; i++) {
+                scopeBuffer[scopePos] = mono[i];
+                scopePos++;
+                if (scopePos >= SCOPE_SIZE) scopePos = 0;
+            }
+        }
+    }
+
+    private void clearScope() {
+        synchronized (scopeLock) {
+            for (int i = 0; i < SCOPE_SIZE; i++) scopeBuffer[i] = 0f;
+            scopePos = 0;
+        }
     }
 
     public void setFrequency(double hz) {
@@ -138,6 +173,7 @@ public final class AudioEngine {
     private void runLoop(AudioTrack t) {
         final int frames = 1024;
         final short[] buf = new short[frames * 2];
+        final float[] mono = new float[frames];
         final double twoPi = 2.0 * Math.PI;
         final double kFreq = 1.0 - Math.exp(-1.0 / (SAMPLE_RATE * 0.02));
         final double kGain = 1.0 - Math.exp(-1.0 / (SAMPLE_RATE * 0.004));
@@ -173,6 +209,7 @@ public final class AudioEngine {
                     else if (v < -1.0) v = -1.0;
                     double a = v < 0 ? -v : v;
                     if (a > peakNow) peakNow = (float) a;
+                    mono[i] = (float) v;
 
                     short pcm = (short) Math.round(v * 32767.0);
                     int j = i * 2;
@@ -180,6 +217,7 @@ public final class AudioEngine {
                     buf[j + 1] = pcm;
                 }
                 peak = peakNow;
+                pushScope(mono);
 
                 int off = 0;
                 int total = frames * 2;
@@ -204,9 +242,11 @@ public final class AudioEngine {
                 if (worker == Thread.currentThread()) {
                     worker = null;
                     track = null;
+                    playing = false;
                 }
             }
             peak = 0f;
+            clearScope();
         }
     }
 }
