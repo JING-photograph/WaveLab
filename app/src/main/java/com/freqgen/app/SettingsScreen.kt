@@ -132,7 +132,7 @@ fun SettingsScreen(
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                     SwitchRow(
                         title = "后台播放（熄屏）",
-                        subtitle = "切到后台或锁屏后继续输出，通知栏可停止",
+                        subtitle = "锁屏或切到后台继续输出",
                         checked = backgroundPlay,
                         onChange = onBackgroundPlayChange,
                     )
@@ -178,8 +178,8 @@ fun SettingsScreen(
                     }
                     Spacer(Modifier.height(8.dp))
                     val text = when (val r = result) {
-                        null -> "关联 GitHub 仓库后可检查最新 Release"
-                        UpdateResult.NoSource -> "未配置更新源：在 UpdateChecker.kt 填入 owner/repo"
+                        null -> "关联 GitHub 仓库后可检查更新"
+                        UpdateResult.NoSource -> "未配置更新源（UpdateChecker.kt）"
                         UpdateResult.UpToDate -> "已是最新版本"
                         is UpdateResult.Available -> "发现新版本 v${r.info.latestVersion}"
                         is UpdateResult.Failed -> "检查失败：${r.message}"
