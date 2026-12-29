@@ -415,48 +415,7 @@ private fun MainScreen(
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Spacer(Modifier.height(4.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = "步进",
-                        modifier = Modifier.width(40.dp),
-                        color = cs.onSurfaceVariant,
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        listOf(-100.0, -10.0, 10.0, 100.0).forEach { d ->
-                            FilledTonalButton(
-                                onClick = {
-                                    engine.setFrequency(freq + d)
-                                    freq = engine.getFrequency()
-                                },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(42.dp),
-                                contentPadding = PaddingValues(0.dp),
-                                shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = cs.primaryContainer,
-                                    contentColor = cs.onPrimaryContainer,
-                                ),
-                            ) {
-                                Text(
-                                    text = stepLabel(d),
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1,
-                                )
-                            }
-                        }
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(6.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -673,12 +632,39 @@ private fun FreqInputDialog(
         onDismissRequest = onDismiss,
         title = { Text("设置频率（10 ~ 20000 Hz）") },
         text = {
-            OutlinedTextField(
-                value = input,
-                onValueChange = { input = it },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            )
+            Column {
+                OutlinedTextField(
+                    value = input,
+                    onValueChange = { input = it },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    listOf(-100.0, -10.0, 10.0, 100.0).forEach { d ->
+                        FilledTonalButton(
+                            onClick = {
+                                val base = input.toDoubleOrNull() ?: current
+                                val f = (base + d).coerceIn(
+                                    AudioEngine.MIN_FREQ,
+                                    AudioEngine.MAX_FREQ,
+                                )
+                                input = String.format(Locale.US, "%.1f", f)
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(40.dp),
+                            contentPadding = PaddingValues(0.dp),
+                            shape = RoundedCornerShape(10.dp),
+                        ) {
+                            Text(stepLabel(d), fontSize = 13.sp, maxLines = 1)
+                        }
+                    }
+                }
+            }
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(input) }) { Text("确定") }
