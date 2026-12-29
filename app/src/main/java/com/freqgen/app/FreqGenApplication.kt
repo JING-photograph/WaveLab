@@ -30,7 +30,6 @@ class FreqGenApplication : Application() {
                 prefs.getInt(AppPrefs.KEY_WAVE, engine.waveform)
             )
         }
-        IconModeManager.sync(this)
         try {
             contentResolver.registerContentObserver(
                 Settings.System.getUriFor("key_ux_icon_config"),
