@@ -457,16 +457,57 @@ private fun LicensesScreen(onBack: () -> Unit) {
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
+                    val sectionPattern = remember { Regex("^(\\d+\\.\\s[^.]+\\.)\\s*(.*)$") }
                     licenseBlocks.forEachIndexed { index, block ->
-                        Text(
-                            text = block,
-                            modifier = Modifier.fillMaxWidth(),
-                            color = cs.onSurfaceVariant,
-                            fontSize = if (index == 0) 15.sp else 12.sp,
-                            lineHeight = if (index == 0) 20.sp else 18.sp,
-                            fontWeight = if (index <= 2) FontWeight.SemiBold else FontWeight.Normal,
-                            textAlign = if (index <= 2) TextAlign.Center else TextAlign.Start,
-                        )
+                        val isDocTitle = index == 0
+                        val isTermsTitle = block.startsWith("TERMS AND CONDITIONS")
+                        val isAppendix = block.startsWith("END OF TERMS") ||
+                            block.startsWith("APPENDIX")
+                        val section = sectionPattern.matchEntire(block)
+                        if (section != null) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Text(
+                                    text = section.groupValues[1],
+                                    modifier = Modifier.fillMaxWidth(),
+                                    color = cs.onSurfaceVariant,
+                                    fontSize = 12.sp,
+                                    lineHeight = 18.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    textAlign = TextAlign.Start,
+                                )
+                                if (section.groupValues[2].isNotEmpty()) {
+                                    Text(
+                                        text = section.groupValues[2],
+                                        modifier = Modifier.fillMaxWidth(),
+                                        color = cs.onSurfaceVariant,
+                                        fontSize = 12.sp,
+                                        lineHeight = 18.sp,
+                                        textAlign = TextAlign.Start,
+                                    )
+                                }
+                            }
+                        } else {
+                            Text(
+                                text = block,
+                                modifier = Modifier.fillMaxWidth(),
+                                color = cs.onSurfaceVariant,
+                                fontSize = if (isDocTitle) 15.sp else 12.sp,
+                                lineHeight = if (isDocTitle) 20.sp else 18.sp,
+                                fontWeight = if (isDocTitle || isTermsTitle || isAppendix) {
+                                    FontWeight.SemiBold
+                                } else {
+                                    FontWeight.Normal
+                                },
+                                textAlign = if (isDocTitle || isTermsTitle) {
+                                    TextAlign.Center
+                                } else {
+                                    TextAlign.Start
+                                },
+                            )
+                        }
                     }
                 }
             }
