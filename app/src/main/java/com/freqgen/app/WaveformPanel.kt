@@ -235,7 +235,10 @@ internal fun WaveformPanel(
             }
             val periodPx = size.width / cycles
             val elapsedNs = android.os.SystemClock.elapsedRealtimeNanos() - startNs
-            val shift = ((elapsedNs / 1_000_000_000.0) * 64.dp.toPx()).toFloat() % periodPx
+            val shift = (
+                (elapsedNs / 1_000_000_000.0) *
+                    waveformScrollDpPerSec(freq).dp.toPx()
+                ).toFloat() % periodPx
             translate(left = -shift) {
                 drawPath(wavePath, color = cs.primary, style = stroke)
             }

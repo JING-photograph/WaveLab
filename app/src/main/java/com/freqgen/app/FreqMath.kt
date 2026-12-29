@@ -110,6 +110,10 @@ internal fun formatDb(db: Double): String = String.format(Locale.US, "%.1f dBFS"
 internal fun stepLabel(delta: Double): String =
     if (delta > 0) "+${delta.toInt()}" else "\u2212${-delta.toInt()}"
 
+/** Horizontal scroll speed of the waveform, following the log frequency slider. */
+internal fun waveformScrollDpPerSec(freqHz: Double): Float =
+    16f + 160f * freqToProgress(freqHz)
+
 internal fun presetLabel(preset: Double): String = when (preset) {
     100.0 -> "100 Hz"
     400.0 -> "400 Hz"

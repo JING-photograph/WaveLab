@@ -1,6 +1,7 @@
 package com.freqgen.app
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FreqMathTest {
@@ -20,6 +21,15 @@ class FreqMathTest {
     fun roundTripNearOneKilohertz() {
         val hz = progressToFreq(freqToProgress(1000.0))
         assertEquals(1000.0, hz, 0.2)
+    }
+
+    @Test
+    fun scrollSpeedFollowsFrequency() {
+        assertEquals(16f, waveformScrollDpPerSec(AudioEngine.MIN_FREQ), 0.01f)
+        assertEquals(176f, waveformScrollDpPerSec(AudioEngine.MAX_FREQ), 0.01f)
+        assertTrue(
+            waveformScrollDpPerSec(1000.0) > waveformScrollDpPerSec(100.0)
+        )
     }
 
     @Test
