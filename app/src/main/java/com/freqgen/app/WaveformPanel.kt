@@ -74,6 +74,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
@@ -106,34 +107,27 @@ internal fun WaveformPanel(
     var resumed by remember { mutableStateOf(true) }
     val scopeBuffer = remember { FloatArray(AudioEngine.SCOPE_SIZE) }
     val wavePath = remember { Path() }
+    val startNs = remember { android.os.SystemClock.elapsedRealtimeNanos() }
 
     DisposableEffect(Unit) {
         val owner = context as? LifecycleOwner
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> {
-                    resumed = true
-                    engine.setScopeEnabled(true)
-                }
-                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> {
-                    resumed = false
-                    engine.setScopeEnabled(false)
-                }
+                Lifecycle.Event.ON_RESUME -> resumed = true
+                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> resumed = false
                 else -> {}
             }
         }
         owner?.lifecycle?.addObserver(observer)
-        engine.setScopeEnabled(true)
         onDispose {
             owner?.lifecycle?.removeObserver(observer)
-            engine.setScopeEnabled(false)
         }
     }
 
     LaunchedEffect(playing, resumed) {
         if (!playing || !resumed) return@LaunchedEffect
         while (true) {
-            delay(33)
+            delay(16)
             tick++
         }
     }
@@ -174,49 +168,80 @@ internal fun WaveformPanel(
             }
             if (!playing) return@Canvas
 
-            val count = if (wave == AudioEngine.WAVE_NOISE) {
-                512
-            } else {
-                (AudioEngine.SAMPLE_RATE / freq.coerceAtLeast(10.0) * 3.0)
-                    .toInt()
-                    .coerceIn(8, AudioEngine.SCOPE_SIZE)
-            }
             engine.readScope(scopeBuffer)
             val gain = engine.getGain().coerceAtLeast(0.001)
             val amp = size.height * 0.42f
-            val step = (count / 400).coerceAtLeast(1)
-            wavePath.reset()
-            var first = true
-            var i = 0
-            var start = scopeBuffer.size - count
-            // Sine: lock the left edge to a rising zero crossing. Without this the
-            // window start moves with frame timing and the displayed phase jumps.
-            if (wave == AudioEngine.WAVE_SINE && start > 0) {
-                val periodSamples = (AudioEngine.SAMPLE_RATE / freq.coerceAtLeast(10.0))
-                    .toInt()
-                    .coerceAtLeast(2)
-                val searchFrom = (start - periodSamples).coerceAtLeast(1)
-                for (k in start downTo searchFrom) {
-                    if (scopeBuffer[k - 1] <= 0f && scopeBuffer[k] > 0f) {
-                        start = k
-                        break
+            val stroke = Stroke(width = 2.2.dp.toPx())
+
+            if (wave == AudioEngine.WAVE_NOISE) {
+                val count = 512
+                val step = (count / 400).coerceAtLeast(1)
+                wavePath.reset()
+                var first = true
+                var i = 0
+                val base = scopeBuffer.size - count
+                while (i < count) {
+                    val x = size.width * i / (count - 1)
+                    val v = (scopeBuffer[base + i].toDouble() / gain)
+                        .coerceIn(-1.0, 1.0).toFloat()
+                    val y = mid - v * amp
+                    if (first) {
+                        wavePath.moveTo(x, y)
+                        first = false
+                    } else {
+                        wavePath.lineTo(x, y)
                     }
+                    i += step
+                }
+                drawPath(wavePath, color = cs.primary, style = stroke)
+                return@Canvas
+            }
+
+            val periodSamples = AudioEngine.SAMPLE_RATE / freq.coerceAtLeast(10.0)
+            val periodInt = kotlin.math.ceil(periodSamples).toInt().coerceAtLeast(2)
+            val cycles = ((AudioEngine.SCOPE_SIZE / periodSamples) - 1.0)
+                .toInt()
+                .coerceIn(1, 3)
+            val window = kotlin.math.ceil(cycles * periodSamples).toInt()
+            val latest = (scopeBuffer.size - window - 2).coerceAtLeast(1)
+            var start = latest
+            // Lock to a rising zero crossing so the periodic pattern stays in
+            // phase; the scrolling offset below is driven by elapsed time, not
+            // by the audio buffer timing, so frame jitter cannot move the phase.
+            val searchFrom = (latest - periodInt).coerceAtLeast(1)
+            for (k in latest downTo searchFrom) {
+                if (scopeBuffer[k - 1] <= 0f && scopeBuffer[k] > 0f) {
+                    start = k
+                    break
                 }
             }
-            while (i < count) {
-                val x = size.width * i / (count - 1).coerceAtLeast(1)
-                val v = (scopeBuffer[(start + i).coerceAtMost(scopeBuffer.size - 1)].toDouble() / gain)
-                    .coerceIn(-1.0, 1.0).toFloat()
+
+            val points = 480
+            val totalSamples = cycles * periodSamples
+            wavePath.reset()
+            for (j in 0..points) {
+                val idx = start + totalSamples * j / points
+                val i0 = idx.toInt().coerceIn(0, scopeBuffer.size - 2)
+                val frac = (idx - i0).toFloat()
+                val raw = scopeBuffer[i0] + (scopeBuffer[i0 + 1] - scopeBuffer[i0]) * frac
+                val v = (raw.toDouble() / gain).coerceIn(-1.0, 1.0).toFloat()
+                val x = size.width * j / points
                 val y = mid - v * amp
-                if (first) {
+                if (j == 0) {
                     wavePath.moveTo(x, y)
-                    first = false
                 } else {
                     wavePath.lineTo(x, y)
                 }
-                i += step
             }
-            drawPath(wavePath, color = cs.primary, style = Stroke(width = 2.2.dp.toPx()))
+            val periodPx = size.width / cycles
+            val elapsedNs = android.os.SystemClock.elapsedRealtimeNanos() - startNs
+            val shift = ((elapsedNs / 1_000_000_000.0) * 64.dp.toPx()).toFloat() % periodPx
+            translate(left = -shift) {
+                drawPath(wavePath, color = cs.primary, style = stroke)
+            }
+            translate(left = periodPx - shift) {
+                drawPath(wavePath, color = cs.primary, style = stroke)
+            }
         }
     }
 }

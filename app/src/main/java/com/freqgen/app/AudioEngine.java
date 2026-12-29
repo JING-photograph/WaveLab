@@ -14,7 +14,7 @@ public final class AudioEngine {
     public static final double MAX_FREQ = 20000.0;
     public static final int WAVE_SINE = 0;
     public static final int WAVE_NOISE = 1;
-    public static final int SCOPE_SIZE = 4096;
+    public static final int SCOPE_SIZE = 16384;
 
     private static final AudioEngine INSTANCE = new AudioEngine();
 
@@ -142,6 +142,7 @@ public final class AudioEngine {
         boolean notify = false;
         synchronized (lock) {
             if (playing) return true;
+            scopeEnabled = true;
             if (worker != null) {
                 // A previous worker is still fading out; revive it.
                 playing = true;
@@ -283,6 +284,7 @@ public final class AudioEngine {
                 }
             }
             if (notify) notifyListeners(false);
+            scopeEnabled = false;
             clearScope();
         }
     }
