@@ -16,8 +16,8 @@ android {
         applicationId = "com.freqgen.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 9
-        versionName = "0.4.3"
+        versionCode = 10
+        versionName = "0.4.4"
     }
 
     compileOptions {

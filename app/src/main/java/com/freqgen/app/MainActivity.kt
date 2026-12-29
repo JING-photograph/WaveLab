@@ -630,14 +630,16 @@ private fun FreqInputDialog(
     var input by remember { mutableStateOf(String.format(Locale.US, "%.1f", current)) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("设置频率（10 ~ 20000 Hz）") },
+        title = { Text("设置频率") },
         text = {
             Column {
                 OutlinedTextField(
                     value = input,
                     onValueChange = { input = it },
                     singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    supportingText = { Text("范围 10 ~ 20000 Hz") },
                 )
                 Spacer(Modifier.height(10.dp))
                 Row(
