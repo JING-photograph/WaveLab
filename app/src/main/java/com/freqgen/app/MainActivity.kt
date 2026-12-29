@@ -14,6 +14,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -414,45 +415,80 @@ private fun MainScreen(
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Spacer(Modifier.height(2.dp))
+                Spacer(Modifier.height(4.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    listOf(-100.0, -10.0, 10.0, 100.0).forEach { d ->
-                        OutlinedButton(
-                            onClick = {
-                                engine.setFrequency(freq + d)
-                                freq = engine.getFrequency()
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(42.dp),
-                            contentPadding = PaddingValues(0.dp),
-                            shape = RoundedCornerShape(12.dp),
-                        ) {
-                            Text(stepLabel(d), fontSize = 14.sp, maxLines = 1)
+                    Text(
+                        text = "步进",
+                        modifier = Modifier.width(40.dp),
+                        color = cs.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        listOf(-100.0, -10.0, 10.0, 100.0).forEach { d ->
+                            FilledTonalButton(
+                                onClick = {
+                                    engine.setFrequency(freq + d)
+                                    freq = engine.getFrequency()
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(42.dp),
+                                contentPadding = PaddingValues(0.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = cs.primaryContainer,
+                                    contentColor = cs.onPrimaryContainer,
+                                ),
+                            ) {
+                                Text(
+                                    text = stepLabel(d),
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                )
+                            }
                         }
                     }
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    listOf(100.0, 400.0, 1000.0, 10000.0).forEach { preset ->
-                        FilledTonalButton(
-                            onClick = {
-                                engine.setFrequency(preset)
-                                freq = engine.getFrequency()
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(42.dp),
-                            contentPadding = PaddingValues(horizontal = 2.dp),
-                            shape = RoundedCornerShape(12.dp),
-                        ) {
-                            Text(presetLabel(preset), fontSize = 13.sp, maxLines = 1)
+                    Text(
+                        text = "预设",
+                        modifier = Modifier.width(40.dp),
+                        color = cs.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        listOf(100.0, 400.0, 1000.0, 10000.0).forEach { preset ->
+                            OutlinedButton(
+                                onClick = {
+                                    engine.setFrequency(preset)
+                                    freq = engine.getFrequency()
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(40.dp),
+                                contentPadding = PaddingValues(0.dp),
+                                shape = CircleShape,
+                                border = BorderStroke(1.dp, cs.outline.copy(alpha = 0.7f)),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = cs.onSurfaceVariant,
+                                ),
+                            ) {
+                                Text(presetLabel(preset), fontSize = 13.sp, maxLines = 1)
+                            }
                         }
                     }
                 }
@@ -669,7 +705,7 @@ private fun formatFreq(hz: Double): String = String.format(Locale.US, "%.1f Hz",
 private fun formatDb(db: Double): String = String.format(Locale.US, "%.1f dBFS", db)
 
 private fun stepLabel(delta: Double): String =
-    if (delta > 0) "+${delta.toInt()}" else delta.toInt().toString()
+    if (delta > 0) "+${delta.toInt()}" else "\u2212${-delta.toInt()}"
 
 private fun presetLabel(preset: Double): String = when (preset) {
     100.0 -> "100 Hz"
