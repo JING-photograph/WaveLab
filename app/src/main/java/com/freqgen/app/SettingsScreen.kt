@@ -288,11 +288,11 @@ fun SettingsScreen(
                     }
                     Spacer(Modifier.height(4.dp))
                     TextButton(
-                        onClick = { openUrl("https://github.com/wang-066/freqgen") },
+                        onClick = { openUrl("https://github.com/JING-photograph/freqgen") },
                         contentPadding = PaddingValues(0.dp),
                     ) {
                         Text(
-                            text = "GitHub 仓库 · wang-066/freqgen",
+                            text = "GitHub 仓库 · JING-photograph/freqgen",
                             style = MaterialTheme.typography.labelMedium,
                             maxLines = 1,
                         )
