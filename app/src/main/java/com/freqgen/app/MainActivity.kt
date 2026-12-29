@@ -100,9 +100,15 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
+        IconModeManager.sync(this)
         setContent {
             FreqGenApp()
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        IconModeManager.sync(this)
     }
 
     override fun onStop() {
