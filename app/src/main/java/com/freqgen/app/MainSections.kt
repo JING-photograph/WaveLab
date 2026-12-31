@@ -143,7 +143,7 @@ private fun SweepField(title: String, value: String, change: (String) -> Unit) {
         Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+        Text(title, Modifier.weight(1f), fontWeight = FontWeight.Normal)
         BasicTextField(
             value = value,
             onValueChange = change,
