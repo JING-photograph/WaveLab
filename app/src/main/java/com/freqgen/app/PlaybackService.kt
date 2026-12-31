@@ -64,7 +64,7 @@ class PlaybackService : Service() {
         ).build()
         return Notification.Builder(this, "playback")
             .setSmallIcon(R.drawable.ic_stat_wave)
-            .setContentTitle("频率发生器")
+            .setContentTitle(getString(R.string.app_name))
             .setContentText("正在输出信号")
             .setContentIntent(PendingIntent.getActivity(this, 0, open, flags))
             .setOngoing(true)

@@ -19,7 +19,7 @@ if ($LASTEXITCODE -ne 0) { throw 'gradle build failed' }
 $unsigned = Join-Path $root 'app\build\outputs\apk\release\app-release-unsigned.apk'
 $verLine = Select-String -Path (Join-Path $root 'app\build.gradle.kts') -Pattern 'versionName = "([^"]+)"' | Select-Object -First 1
 $ver = $verLine.Matches[0].Groups[1].Value
-if (-not $OutApk) { $OutApk = Join-Path $root "build\频率发生器-$ver.apk" }
+if (-not $OutApk) { $OutApk = Join-Path $root "build\波形实验室-$ver.apk" }
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $OutApk) | Out-Null
 
 & "$env:JAVA_HOME\bin\java.exe" -jar "$bt\lib\apksigner.jar" sign `

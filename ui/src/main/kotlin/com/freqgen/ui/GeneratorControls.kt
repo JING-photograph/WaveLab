@@ -56,22 +56,6 @@ fun OptionCard(
 }
 
 @Composable
-fun Choice(label: String, options: List<String>, onSelect: (Int) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        OutlinedButton(onClick = { expanded = true }) { Text("$label ▾") }
-        DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
-            options.forEachIndexed { i, name ->
-                DropdownMenuItem(text = { Text(name) }, onClick = {
-                    expanded = false
-                    onSelect(i)
-                })
-            }
-        }
-    }
-}
-
-@Composable
 fun FrequencySection(
     frequency: String,
     position: Float,
