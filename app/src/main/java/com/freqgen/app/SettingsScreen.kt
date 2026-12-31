@@ -2,9 +2,21 @@
 
 package com.freqgen.app
 
+import com.freqgen.ui.AppLayout
+import com.freqgen.ui.RoundPageButton
+import com.freqgen.ui.softCardShadow
+import com.freqgen.ui.darkCardBorder
+import com.freqgen.ui.FlClashSegmented
+import com.freqgen.ui.AutoThemeGlyph
+import com.freqgen.ui.SunGlyph
+import com.freqgen.ui.MoonGlyph
+import com.freqgen.ui.ScreenGlyph
+import com.freqgen.ui.BackArrowGlyph
+import com.freqgen.ui.HistoryGlyph
+import com.freqgen.ui.PlayGlyph
+
 import android.content.Intent
 import android.net.Uri
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,37 +34,25 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import java.io.File
 import java.util.Locale
 
 @Composable
@@ -86,7 +86,7 @@ fun SettingsScreen(
     val installHint = UpdateManager.installHint
 
     Scaffold(
-        containerColor = cs.background,
+        containerColor = cs.surfaceContainerLow,
         contentWindowInsets = WindowInsets.safeDrawing,
     ) { padding ->
         Box(
@@ -102,24 +102,17 @@ fun SettingsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = layout.horizontalPadding, vertical = 6.dp),
         ) {
+            Spacer(Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Surface(
-                    onClick = onBack,
-                    modifier = Modifier.size(48.dp),
-                    shape = CircleShape,
-                    color = cs.surfaceContainerHigh,
-                    contentColor = cs.onSurface,
-                ) {
-                    Box(contentAlignment = Alignment.Center) { BackArrowGlyph() }
-                }
-                Spacer(Modifier.width(14.dp))
+                RoundPageButton("返回", onBack) { BackArrowGlyph() }
+                Spacer(Modifier.width(12.dp))
                 Text(
                     text = "设置",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold,
                     color = cs.onBackground,
                 )
             }
@@ -127,21 +120,21 @@ fun SettingsScreen(
 
             SectionTitle("显示")
             Surface(
-                color = cs.surfaceContainer,
-                shape = AppShapes.card,
-                modifier = Modifier.fillMaxWidth(),
+                color = cs.surface,
+                shape = RoundedCornerShape(32.dp),
+                modifier = Modifier.fillMaxWidth().softCardShadow(),
+                border = darkCardBorder(),
             ) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                     SwitchRow(
-                        title = "屏幕常亮",
-                        subtitle = "播放时保持屏幕点亮",
+                        title = "播放时屏幕常亮",
                         checked = keepAwake,
                         onChange = onKeepAwakeChange,
                         icon = { ScreenGlyph() },
                     )
-                    Spacer(Modifier.height(4.dp))
+                    HorizontalDivider(Modifier.padding(vertical = 6.dp))
                     Text(
-                        text = "明暗主题",
+                        text = "主题",
                         color = cs.onSurface,
                         style = MaterialTheme.typography.bodyLarge,
                     )
@@ -170,21 +163,21 @@ fun SettingsScreen(
             Spacer(Modifier.height(14.dp))
             SectionTitle("播放")
             Surface(
-                color = cs.surfaceContainer,
-                shape = AppShapes.card,
-                modifier = Modifier.fillMaxWidth(),
+                color = cs.surface,
+                shape = RoundedCornerShape(32.dp),
+                modifier = Modifier.fillMaxWidth().softCardShadow(),
+                border = darkCardBorder(),
             ) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                     SwitchRow(
-                        title = "后台播放（熄屏）",
-                        subtitle = "锁屏或切到后台继续输出",
+                        title = "后台播放",
                         checked = backgroundPlay,
                         onChange = onBackgroundPlayChange,
                         icon = { PlayGlyph() },
                     )
+                    HorizontalDivider()
                     SwitchRow(
                         title = "记住上次参数",
-                        subtitle = "下次启动恢复频率、电平和波形",
                         checked = rememberParams,
                         onChange = onRememberParamsChange,
                         icon = { HistoryGlyph() },
@@ -195,20 +188,16 @@ fun SettingsScreen(
             Spacer(Modifier.height(14.dp))
             SectionTitle("版本更新")
             Surface(
-                color = cs.surfaceContainer,
-                shape = AppShapes.card,
-                modifier = Modifier.fillMaxWidth(),
+                color = cs.surface,
+                shape = RoundedCornerShape(32.dp),
+                modifier = Modifier.fillMaxWidth().softCardShadow(),
+                border = darkCardBorder(),
             ) {
                 Column(Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(
-                                text = "频率发生器",
-                                color = cs.onSurface,
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
-                            Text(
-                                text = "当前版本 v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                                text = "v${BuildConfig.VERSION_NAME}",
                                 color = cs.onSurfaceVariant,
                                 style = MaterialTheme.typography.bodySmall,
                             )
@@ -221,23 +210,16 @@ fun SettingsScreen(
                             Text(if (checking) "检查中…" else "检查更新")
                         }
                     }
-                    Spacer(Modifier.height(8.dp))
                     val statusText = when (val r = result) {
-                        null -> if (UpdateChecker.GITHUB_REPO.isBlank()) {
-                            "未配置更新源（UpdateChecker.kt）"
-                        } else {
-                            "点按“检查更新”获取最新版本"
-                        }
-                        UpdateResult.NoSource -> "未配置更新源（UpdateChecker.kt）"
+                        null -> null
+                        UpdateResult.NoSource -> "未配置更新源"
                         UpdateResult.UpToDate -> "已是最新版本"
                         is UpdateResult.Available -> "发现新版本 v${r.info.latestVersion}"
                         is UpdateResult.Failed -> "检查失败：${r.message}"
                     }
-                    Text(
-                        text = statusText,
-                        color = cs.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
+                    statusText?.let {
+                        Text(it, color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    }
 
                     val available = result as? UpdateResult.Available
                     when {
@@ -292,7 +274,7 @@ fun SettingsScreen(
                         contentPadding = PaddingValues(0.dp),
                     ) {
                         Text(
-                            text = "GitHub 仓库 · JING-photograph/freqgen",
+                            text = "GitHub 仓库",
                             style = MaterialTheme.typography.labelMedium,
                             maxLines = 1,
                         )
@@ -303,9 +285,10 @@ fun SettingsScreen(
             Spacer(Modifier.height(14.dp))
             SectionTitle("关于")
             Surface(
-                color = cs.surfaceContainer,
-                shape = AppShapes.card,
-                modifier = Modifier.fillMaxWidth(),
+                color = cs.surface,
+                shape = RoundedCornerShape(32.dp),
+                modifier = Modifier.fillMaxWidth().softCardShadow(),
+                border = darkCardBorder(),
             ) {
                 Row(
                     modifier = Modifier
@@ -321,7 +304,7 @@ fun SettingsScreen(
                         modifier = Modifier.weight(1f),
                     )
                     Text(
-                        text = "查看",
+                        text = "›",
                         color = cs.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium,
                     )

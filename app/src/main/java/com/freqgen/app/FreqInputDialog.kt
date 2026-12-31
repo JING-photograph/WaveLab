@@ -2,6 +2,9 @@
 
 package com.freqgen.app
 
+import com.freqgen.audio.AudioEngine
+import com.freqgen.ui.AppShapes
+
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -110,7 +113,7 @@ internal fun FreqInputDialog(
                     singleLine = true,
                     shape = AppShapes.input,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    supportingText = { Text("范围 10 ~ 20000 Hz") },
+                    supportingText = { Text("范围 1 ~ 20000 Hz") },
                 )
                 Spacer(Modifier.height(10.dp))
                 Row(
@@ -140,7 +143,8 @@ internal fun FreqInputDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(input) }) { Text("确定") }
+            TextButton(onClick = { onConfirm(input) },
+                enabled = input.toDoubleOrNull()?.let { it in 1.0..20000.0 } == true) { Text("确定") }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("取消") }

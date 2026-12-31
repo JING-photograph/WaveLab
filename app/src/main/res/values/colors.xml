@@ -1,10 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="icon_bg">#FFFFFF</color>
-    <color name="icon_bg_light">#FFFFFF</color>
-    <color name="icon_bg_dark">#131C24</color>
-    <color name="icon_bg_auto">#FFFFFF</color>
+    <color name="icon_bg">#FAFAFA</color>
+    <color name="icon_bg_light">#FAFAFA</color>
+    <color name="icon_bg_dark">#101E36</color>
+    <color name="icon_bg_auto">#FAFAFA</color>
     <color name="splash_bg">#F6F8FA</color>
 </resources>
-
-

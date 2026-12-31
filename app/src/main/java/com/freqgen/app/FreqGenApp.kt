@@ -2,6 +2,10 @@
 
 package com.freqgen.app
 
+import androidx.compose.runtime.collectAsState
+import com.freqgen.ui.rememberAppLayout
+import com.freqgen.ui.FreqGenTheme
+
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -108,15 +112,8 @@ internal fun FreqGenApp() {
     var screen by rememberSaveable { mutableStateOf(AppScreen.Main) }
     val layout = rememberAppLayout()
 
-    val engine = remember { AudioEngine.get() }
-    var enginePlaying by remember { mutableStateOf(engine.isPlaying()) }
-    DisposableEffect(engine) {
-        val listener = AudioEngine.PlaybackListener { playing ->
-            view.post { enginePlaying = playing }
-        }
-        engine.addListener(listener)
-        onDispose { engine.removeListener(listener) }
-    }
+    val session by context.engine.session.collectAsState()
+    val enginePlaying = session.active
 
     BackHandler(enabled = screen != AppScreen.Main) {
         screen = when (screen) {
@@ -167,7 +164,6 @@ internal fun FreqGenApp() {
                 layout = layout,
                 backgroundPlay = backgroundPlay,
                 rememberParams = rememberParams,
-                playing = enginePlaying,
                 onOpenSettings = { screen = AppScreen.Settings },
                 ensureNotificationPermission = { ensureNotificationPermission() },
             )

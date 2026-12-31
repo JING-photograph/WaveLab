@@ -1,4 +1,4 @@
-package com.freqgen.app
+package com.freqgen.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember

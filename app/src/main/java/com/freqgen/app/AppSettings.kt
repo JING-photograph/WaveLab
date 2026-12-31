@@ -1,5 +1,8 @@
 package com.freqgen.app
 
+import com.freqgen.dsp.*
+import org.json.JSONObject
+
 import android.content.Context
 
 /**
@@ -26,26 +29,47 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean(AppPrefs.KEY_REMEMBER_PARAMS, false)
         set(value) = prefs.edit().putBoolean(AppPrefs.KEY_REMEMBER_PARAMS, value).apply()
 
-    /** Called once when the app process starts; restores the last parameters. */
-    fun restoreInto(engine: AudioEngine) {
-        if (!rememberParams) return
-        engine.setFrequency(
-            prefs.getFloat(AppPrefs.KEY_FREQ, engine.frequency.toFloat()).toDouble()
-        )
-        engine.setLevelDb(
-            prefs.getFloat(AppPrefs.KEY_LEVEL_DB, engine.levelDb.toFloat()).toDouble()
-        )
-        engine.setWaveform(
-            prefs.getInt(AppPrefs.KEY_WAVE, engine.waveform)
-        )
+    fun restoredPlan(): RenderPlan {
+        if (!rememberParams) return RenderPlan()
+        return try {
+            val json = prefs.getString("signal_plan_v1", null)
+            if (json == null) {
+                val wave = if (prefs.getInt(AppPrefs.KEY_WAVE, 0) == 1) Wave.WHITE else Wave.SINE
+                RenderPlan(Channel(wave, prefs.getFloat(AppPrefs.KEY_FREQ, 1000f).toDouble(),
+                    prefs.getFloat(AppPrefs.KEY_LEVEL_DB, -24f).toDouble()))
+            } else {
+                val data = JSONObject(json)
+                RenderPlan(decode(data.getJSONObject("left")), decode(data.getJSONObject("right")),
+                    Route.valueOf(data.getString("route")), data.getDouble("offset"), data.getInt("rate"),
+                    if (data.has("baseRight")) data.getBoolean("baseRight") else null)
+            }
+        } catch (_: Exception) {
+            RenderPlan()
+        }
     }
 
-    fun saveLastParameters(freqHz: Double, levelDb: Double, waveform: Int) {
-        prefs.edit()
-            .putFloat(AppPrefs.KEY_FREQ, freqHz.toFloat())
-            .putFloat(AppPrefs.KEY_LEVEL_DB, levelDb.toFloat())
-            .putInt(AppPrefs.KEY_WAVE, waveform)
-            .apply()
+    fun savePlan(plan: RenderPlan) {
+        if (!rememberParams) return
+        val data = JSONObject().put("left", encode(plan.left)).put("right", encode(plan.right))
+            .put("route", plan.route.name).put("offset", plan.offset).put("rate", plan.rate)
+        plan.linkedFromRight?.let { data.put("baseRight", it) }
+        prefs.edit().putString("signal_plan_v1", data.toString()).apply()
+    }
+
+    private fun encode(c: Channel): JSONObject = with(c.sweep) {
+        JSONObject().put("wave", c.wave.name).put("hz", c.hz).put("db", c.db)
+            .put("phase", c.phase).put("duty", c.duty).put("falling", c.falling)
+            .put("muted", c.muted).put("inverted", c.inverted).put("seed", c.seed)
+            .put("start", start).put("end", end).put("ms", ms).put("log", logarithmic)
+            .put("direction", direction.name).put("repeats", repeats).put("gap", gapMs)
+    }
+
+    private fun decode(data: JSONObject) = with(data) {
+        Channel(Wave.valueOf(getString("wave")), getDouble("hz"), getDouble("db"),
+            getDouble("phase"), getDouble("duty"), getBoolean("falling"),
+            getBoolean("muted"), getBoolean("inverted"), getLong("seed"),
+            Sweep(getDouble("start"), getDouble("end"), getLong("ms"), getBoolean("log"),
+                Direction.valueOf(getString("direction")), getInt("repeats"), getLong("gap")))
     }
 
     companion object {

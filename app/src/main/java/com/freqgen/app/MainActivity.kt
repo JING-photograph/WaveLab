@@ -27,6 +27,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        AppSettings(this).savePlan(engine.plan.value)
         if (isChangingConfigurations) return
         if (!AppSettings(this).backgroundPlay) {
             Playback.stop(this)

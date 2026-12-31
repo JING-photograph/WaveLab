@@ -2,6 +2,8 @@
 
 package com.freqgen.app
 
+import com.freqgen.audio.AudioEngine
+
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager

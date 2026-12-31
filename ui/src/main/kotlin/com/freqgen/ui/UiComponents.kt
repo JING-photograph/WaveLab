@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalMaterial3Api::class)
 
-package com.freqgen.app
+package com.freqgen.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -236,28 +236,25 @@ fun BackArrowGlyph(modifier: Modifier = Modifier) {
 fun SettingsGearGlyph(modifier: Modifier = Modifier) {
     val color = LocalContentColor.current
     Canvas(modifier.size(22.dp)) {
-        val c = center
-        val s = size.minDimension
-        drawCircle(
-            color, radius = s * 0.22f, center = c,
-            style = Stroke(width = 2.0.dp.toPx()),
-        )
-        drawCircle(
-            color, radius = s * 0.06f, center = c,
-            style = Stroke(width = 1.6.dp.toPx()),
-        )
-        for (i in 0 until 8) {
-            val a = i * PI / 4.0
-            val dx = cos(a).toFloat()
-            val dy = sin(a).toFloat()
-            drawLine(
-                color,
-                Offset(c.x + dx * s * 0.27f, c.y + dy * s * 0.27f),
-                Offset(c.x + dx * s * 0.38f, c.y + dy * s * 0.38f),
-                strokeWidth = 2.4.dp.toPx(),
-                cap = StrokeCap.Round,
-            )
+        val path = Path().apply {
+            fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
+            val unit = size.minDimension
+            for (tooth in 0 until 8) {
+                for (corner in 0 until 4) {
+                    val angle = (tooth + corner * 0.25) * PI / 4
+                    val radius = unit * if (corner == 1 || corner == 2) 0.46f else 0.36f
+                    val x = center.x + cos(angle).toFloat() * radius
+                    val y = center.y + sin(angle).toFloat() * radius
+                    if (tooth == 0 && corner == 0) moveTo(x, y) else lineTo(x, y)
+                }
+            }
+            close()
+            val hole = unit * 0.14f
+            addOval(androidx.compose.ui.geometry.Rect(
+                center.x - hole, center.y - hole, center.x + hole, center.y + hole
+            ))
         }
+        drawPath(path, color)
     }
 }
 

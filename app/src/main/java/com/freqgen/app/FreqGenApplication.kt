@@ -1,5 +1,10 @@
 package com.freqgen.app
 
+import com.freqgen.audio.AudioEngine
+import com.freqgen.audio.Stage
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.collectLatest
+
 import android.app.Application
 import android.content.res.Configuration
 import android.database.ContentObserver
@@ -8,6 +13,7 @@ import android.os.Looper
 import android.provider.Settings
 
 class FreqGenApplication : Application() {
+    val audio by lazy { AudioEngine(this) }
     private val mainHandler = Handler(Looper.getMainLooper())
     private val iconConfigObserver = object : ContentObserver(mainHandler) {
         override fun onChange(selfChange: Boolean) {
@@ -17,7 +23,20 @@ class FreqGenApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        AppSettings(this).restoreInto(AudioEngine.get())
+        val settings = AppSettings(this)
+        audio.configure(settings.restoredPlan())
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        scope.launch {
+            audio.session.collect { state ->
+                if (state.stage == Stage.STARTING && settings.backgroundPlay) Playback.ensureService(this@FreqGenApplication)
+            }
+        }
+        scope.launch {
+            audio.plan.collectLatest { plan ->
+                delay(250)
+                settings.savePlan(plan)
+            }
+        }
         try {
             contentResolver.registerContentObserver(
                 Settings.System.getUriFor("key_ux_icon_config"),

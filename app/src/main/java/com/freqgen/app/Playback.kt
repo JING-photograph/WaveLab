@@ -2,35 +2,38 @@ package com.freqgen.app
 
 import android.content.Context
 import android.content.Intent
+import android.widget.Toast
+import com.freqgen.audio.AudioEngine
 
-/** Helpers that route playback through the foreground service or the Activity process. */
+internal val Context.engine: AudioEngine
+    get() = (applicationContext as FreqGenApplication).audio
+
+/** Only user actions can start playback. The service attaches to an existing session. */
 object Playback {
-    fun start(context: Context, background: Boolean) {
-        if (background) {
-            val intent = Intent(context, PlaybackService::class.java)
-                .setAction(PlaybackService.ACTION_START)
-            context.startForegroundService(intent)
-        } else {
-            AudioEngine.get().start()
-        }
+    fun start(context: Context, expected: Long) {
+        val engine = context.engine
+        if (engine.session.value.id != expected) return
+        engine.start(expected)
     }
 
-    fun stop(context: Context) {
-        AudioEngine.get().stop()
-        context.stopService(Intent(context, PlaybackService::class.java))
+    fun stop(context: Context, expected: Long = context.engine.session.value.id) {
+        if (context.engine.session.value.id != expected) return
+        context.engine.stop(expected)
+        stopServiceOnly(context)
     }
 
-    /** If audio is already playing, make sure the foreground service owns it. */
     fun ensureService(context: Context) {
-        if (AudioEngine.get().isPlaying) {
-            context.startForegroundService(
-                Intent(context, PlaybackService::class.java)
-                    .setAction(PlaybackService.ACTION_START)
-            )
+        val session = context.engine.session.value
+        if (!session.active || session.pending) return
+        try {
+            context.startForegroundService(Intent(context, PlaybackService::class.java)
+                .putExtra("session", session.id))
+        } catch (e: RuntimeException) {
+            context.engine.stop(session.id)
+            Toast.makeText(context, "无法开启后台播放，已停止输出", Toast.LENGTH_LONG).show()
         }
     }
 
-    /** Remove the notification without touching playback. */
     fun stopServiceOnly(context: Context) {
         context.stopService(Intent(context, PlaybackService::class.java))
     }

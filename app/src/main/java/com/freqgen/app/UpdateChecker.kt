@@ -141,7 +141,7 @@ object UpdateChecker {
         val appContext = context.applicationContext
         executor.execute {
             val dir = File(appContext.cacheDir, "update").apply { mkdirs() }
-            val part = File(dir, "update.apk.part")
+            val part = File(dir, "update-staging.apk")
             val out = File(dir, "update.apk")
             try {
                 val url = if (info.apkAssetId != null) {
