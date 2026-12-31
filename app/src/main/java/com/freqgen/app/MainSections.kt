@@ -1,6 +1,5 @@
 package com.freqgen.app
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +17,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -98,9 +98,13 @@ internal fun SweepDialog(initial: Sweep, dismiss: () -> Unit, apply: (Sweep) -> 
                     )
                     Spacer(Modifier.height(4.dp))
                     SweepField("起点 Hz", start) { start = it }
+                    HorizontalDivider()
                     SweepField("终点 Hz", end) { end = it }
+                    HorizontalDivider()
                     SweepField("单程 ms", duration) { duration = it }
+                    HorizontalDivider()
                     SweepField("次数（0 无限）", repeats) { repeats = it }
+                    HorizontalDivider()
                     SweepField("间隔 ms", gap) { gap = it }
                 }
                 if (valid == null) {
@@ -153,17 +157,11 @@ private fun SweepField(title: String, value: String, change: (String) -> Unit) {
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             modifier = Modifier.width(120.dp),
             decorationBox = { innerTextField ->
-                Column(horizontalAlignment = Alignment.End) {
-                    Box(
-                        Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                        contentAlignment = Alignment.CenterEnd,
-                    ) {
-                        innerTextField()
-                    }
-                    Box(
-                        Modifier.fillMaxWidth().height(1.dp)
-                            .background(MaterialTheme.colorScheme.outlineVariant)
-                    )
+                Box(
+                    Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    contentAlignment = Alignment.CenterEnd,
+                ) {
+                    innerTextField()
                 }
             },
         )

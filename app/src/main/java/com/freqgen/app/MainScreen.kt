@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.freqgen.audio.Stage
 import com.freqgen.dsp.*
@@ -119,15 +119,18 @@ internal fun MainScreen(
                     Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { sweepOpen = true },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("扫频参数", Modifier.weight(1f), fontWeight = FontWeight.Medium)
-                    Text(
-                        "${sweep.start} → ${sweep.end} Hz · ${sweep.ms} ms",
-                        modifier = Modifier.weight(1.5f),
-                        fontFamily = FontFamily.Monospace,
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.bodySmall,
-                        textAlign = TextAlign.End,
-                    )
+                    Column(Modifier.weight(1f)) {
+                        Text("扫频参数", fontWeight = FontWeight.Medium)
+                        Text(
+                            "${sweep.start} → ${sweep.end} Hz · ${sweep.ms} ms",
+                            fontFamily = FontFamily.Monospace,
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Text(" ›", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             ParameterSlider("输出电平", channel.db, -90f..0f, formatDb(channel.db)) {
