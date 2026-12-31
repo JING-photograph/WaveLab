@@ -3,22 +3,11 @@
 package com.freqgen.ui
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -28,69 +17,10 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
-
-/**
- * FlClash-style segmented pill selector: a rounded container holding equal-weight
- * segments, with the selected segment filled in the primary color.
- */
-@Composable
-fun FlClashSegmented(
-    options: List<String>,
-    selectedIndex: Int,
-    onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-    itemHeight: Dp = 56.dp,
-    iconContent: (@Composable (index: Int, selected: Boolean) -> Unit)? = null,
-) {
-    val cs = MaterialTheme.colorScheme
-    Surface(
-        modifier = modifier,
-        shape = AppShapes.segmentedTrack,
-        color = generatorControlFill(),
-    ) {
-        Row(
-            modifier = Modifier.padding(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            options.forEachIndexed { index, label ->
-                val selected = index == selectedIndex
-                Surface(
-                    onClick = { onSelect(index) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(itemHeight),
-                    shape = AppShapes.segmentedItem,
-                    color = if (selected) cs.primary else Color.Transparent,
-                    contentColor = if (selected) cs.onPrimary else cs.onSurfaceVariant,
-                ) {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        if (iconContent != null) {
-                            iconContent(index, selected)
-                            Spacer(Modifier.height(2.dp))
-                        }
-                        Text(
-                            text = label,
-                            fontSize = 13.sp,
-                            maxLines = 1,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
 
 @Composable
 fun SineGlyph(modifier: Modifier = Modifier) {

@@ -16,8 +16,8 @@ android {
         applicationId = "com.wavelab.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 19
-        versionName = "0.6.4"
+        versionCode = 20
+        versionName = "0.6.5"
     }
 
     compileOptions {

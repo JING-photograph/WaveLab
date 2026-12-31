@@ -3,10 +3,9 @@ package com.freqgen.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -16,7 +15,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 
 internal val waveNames = listOf("正弦波", "白噪声", "方波", "三角波", "锯齿波", "粉红噪声", "扫频")
@@ -31,26 +29,14 @@ fun OptionCard(
     enabled: Boolean = true,
     onSelect: (Int) -> Unit,
 ) {
-    GeneratorCard(verticalPadding = 12.dp) {
+    WaveCard(verticalPadding = 12.dp) {
         Text(
             title,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
         )
         Column(Modifier.fillMaxWidth().padding(top = 4.dp).selectableGroup()) {
-            options.forEachIndexed { index, name ->
-                val selected = index == selectedIndex
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                        .selectable(selected, enabled = enabled, role = Role.RadioButton,
-                            onClick = { onSelect(index) }),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(name, Modifier.weight(1f))
-                    RadioButton(selected, onClick = null, enabled = enabled)
-                }
-                if (index != options.lastIndex) HorizontalDivider()
-            }
+            WaveChoiceList(options, selectedIndex, enabled, rowHeight = 48.dp, onSelect = onSelect)
         }
     }
 }
@@ -70,24 +56,7 @@ fun FrequencySection(
             fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Normal,
             style = MaterialTheme.typography.headlineLarge)
         Slider(position, onSlide, colors = generatorSliderColors())
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val rows = if (maxWidth < 286.dp || LocalDensity.current.fontScale > 1.2f) 2 else 1
-            val columns = (presets.size + rows - 1) / rows
-            if (columns > 0) {
-                Column {
-                    presets.withIndex().chunked(columns).forEach { group ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            for ((index, label) in group) {
-                                OutlinedButton(
-                                    { onPreset(index) }, Modifier.weight(1f),
-                                    contentPadding = PaddingValues(horizontal = 2.dp),
-                                ) { Text(label, maxLines = 1) }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        WavePresetButtons(presets, onPreset)
     }
 }
 

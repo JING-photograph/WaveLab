@@ -1,6 +1,5 @@
 package com.freqgen.app
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -14,12 +13,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.freqgen.audio.Stage
 import com.freqgen.dsp.*
+import com.freqgen.ui.WaveDivider
+import com.freqgen.ui.WaveSegmentedControl
+import com.freqgen.ui.WaveNavigationRow
 import com.freqgen.ui.AppLayout
-import com.freqgen.ui.GeneratorHome
-import com.freqgen.ui.GeneratorCard
-import com.freqgen.ui.OptionCard
 import com.freqgen.ui.FrequencySection
+import com.freqgen.ui.GeneratorHome
+import com.freqgen.ui.OptionCard
 import com.freqgen.ui.ParameterSlider
+import com.freqgen.ui.WaveCard
 import kotlin.math.round
 import kotlin.math.roundToInt
 
@@ -96,10 +98,11 @@ internal fun MainScreen(
         onWaveform = { update(channel.copy(wave = Wave.entries[it])) },
         signal = { waveHeight ->
             if (plan.route == Route.INDEPENDENT) {
-                Row {
-                    TextButton({ right = false }, enabled = editingRight) { Text("L 左声道") }
-                    TextButton({ right = true }, enabled = !editingRight) { Text("R 右声道") }
-                }
+                WaveSegmentedControl(
+                    options = listOf("L 左声道", "R 右声道"),
+                    selectedIndex = if (editingRight) 1 else 0,
+                    onSelect = { right = it == 1 },
+                )
             }
             WaveformPanel(engine, state.stage == Stage.PLAYING, plan, waveHeight)
         },
@@ -112,15 +115,12 @@ internal fun MainScreen(
                     onPreset = { frequency(presets[it], false) },
                     onOpenDialog = { frequencyOpen = true },
                 )
-                HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                WaveDivider(4.dp)
             } else if (wave == Wave.SWEEP) {
                 val sweep = channel.sweep
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { sweepOpen = true },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text("扫频参数", fontWeight = FontWeight.SemiBold)
+                WaveNavigationRow(
+                    label = "扫频参数",
+                    supportingContent = {
                         Text(
                             "${sweep.start} → ${sweep.end} Hz · ${sweep.ms} ms",
                             fontFamily = FontFamily.Monospace,
@@ -129,9 +129,9 @@ internal fun MainScreen(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                    }
-                    Text(" ›", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                    },
+                    onClick = { sweepOpen = true },
+                )
             }
             ParameterSlider("输出电平", channel.db, -90f..0f, formatDb(channel.db)) {
                 update(channel.copy(db = round(it * 10) / 10))
@@ -159,7 +159,7 @@ private fun SignalControls(
 ) {
     if (channel.wave == Wave.SQUARE) {
         val limit = channel.minDuty(plan.rate)
-        GeneratorCard(verticalPadding = 12.dp) {
+        WaveCard(verticalPadding = 12.dp) {
             ParameterSlider("占空比", channel.duty * 100, limit.toFloat()..(100 - limit).toFloat(),
                 "${(channel.duty * 100).roundToInt()}%") {
                 update(channel.copy(duty = round(it) / 100), false)
@@ -176,14 +176,14 @@ private fun SignalControls(
         }
     }
     if (!channel.noise) {
-        GeneratorCard(verticalPadding = 12.dp) {
+        WaveCard(verticalPadding = 12.dp) {
             ParameterSlider("初相", channel.phase, 0f..360f, "${channel.phase.toInt()}°") {
                 update(channel.copy(phase = round(it)), false)
             }
         }
     }
     if (plan.route == Route.PHASE) {
-        GeneratorCard(verticalPadding = 12.dp) {
+        WaveCard(verticalPadding = 12.dp) {
             ParameterSlider("右路相位差", plan.offset, 0f..360f, "${plan.offset.toInt()}°") {
                 configure(plan.copy(offset = round(it)), false)
             }

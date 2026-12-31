@@ -2,23 +2,8 @@
 
 package com.freqgen.app
 
-import com.freqgen.ui.AppLayout
-import com.freqgen.ui.SettingsPage
-import com.freqgen.ui.softCardShadow
-import com.freqgen.ui.darkCardBorder
-import com.freqgen.ui.FlClashSegmented
-import com.freqgen.ui.AutoThemeGlyph
-import com.freqgen.ui.SunGlyph
-import com.freqgen.ui.MoonGlyph
-import com.freqgen.ui.ScreenGlyph
-import com.freqgen.ui.HistoryGlyph
-import com.freqgen.ui.PlayGlyph
-import com.freqgen.ui.generatorControlFill
-
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -28,24 +13,36 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.freqgen.ui.WaveProgress
+import com.freqgen.ui.WaveCard
+import com.freqgen.ui.WaveDivider
+import com.freqgen.ui.WaveNavigationRow
+import com.freqgen.ui.AppLayout
+import com.freqgen.ui.AutoThemeGlyph
+import com.freqgen.ui.WaveSegmentedControl
+import com.freqgen.ui.HistoryGlyph
+import com.freqgen.ui.MoonGlyph
+import com.freqgen.ui.PlayGlyph
+import com.freqgen.ui.ScreenGlyph
+import com.freqgen.ui.SettingsPage
+import com.freqgen.ui.SunGlyph
+import com.freqgen.ui.WaveButton
+import com.freqgen.ui.WaveCardSurface
+import com.freqgen.ui.WaveDialog
+import com.freqgen.ui.WaveSectionTitle
+import com.freqgen.ui.WaveSwitchRow
+import com.freqgen.ui.WaveTextButton
 import java.util.Locale
 
 @Composable
@@ -80,21 +77,16 @@ fun SettingsScreen(
 
     SettingsPage("设置", layout, onBack) {
 
-        SectionTitle("显示")
-        Surface(
-            color = cs.surface,
-            shape = RoundedCornerShape(32.dp),
-            modifier = Modifier.fillMaxWidth().softCardShadow(),
-            border = darkCardBorder(),
-        ) {
+        WaveSectionTitle("显示")
+        WaveCardSurface(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                SwitchRow(
+                WaveSwitchRow(
                     title = "播放时屏幕常亮",
                     checked = keepAwake,
                     onChange = onKeepAwakeChange,
                     icon = { ScreenGlyph() },
                 )
-                HorizontalDivider(Modifier.padding(vertical = 6.dp))
+                WaveDivider(6.dp)
                 Text(
                     text = "主题",
                     color = cs.onSurface,
@@ -102,20 +94,17 @@ fun SettingsScreen(
                     fontWeight = FontWeight.SemiBold,
                 )
                 Spacer(Modifier.height(6.dp))
-                FlClashSegmented(
+                WaveSegmentedControl(
                     options = listOf("跟随系统", "浅色", "深色"),
                     selectedIndex = theme,
                     onSelect = onThemeChange,
                     modifier = Modifier.fillMaxWidth(),
-                    itemHeight = 58.dp,
-                    iconContent = { index, selected ->
+                    minItemHeight = 58.dp,
+                    iconContent = { index, containerColor ->
                         when (index) {
                             0 -> AutoThemeGlyph()
                             1 -> SunGlyph()
-                            else -> MoonGlyph(
-                                cutout = if (selected) MaterialTheme.colorScheme.primary
-                                else generatorControlFill(),
-                            )
+                            else -> MoonGlyph(cutout = containerColor)
                         }
                     },
                 )
@@ -124,22 +113,17 @@ fun SettingsScreen(
         }
 
         Spacer(Modifier.height(14.dp))
-        SectionTitle("播放")
-        Surface(
-            color = cs.surface,
-            shape = RoundedCornerShape(32.dp),
-            modifier = Modifier.fillMaxWidth().softCardShadow(),
-            border = darkCardBorder(),
-        ) {
+        WaveSectionTitle("播放")
+        WaveCardSurface(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                SwitchRow(
+                WaveSwitchRow(
                     title = "后台播放",
                     checked = backgroundPlay,
                     onChange = onBackgroundPlayChange,
                     icon = { PlayGlyph() },
                 )
-                HorizontalDivider()
-                SwitchRow(
+                WaveDivider()
+                WaveSwitchRow(
                     title = "记住上次参数",
                     checked = rememberParams,
                     onChange = onRememberParamsChange,
@@ -149,13 +133,8 @@ fun SettingsScreen(
         }
 
         Spacer(Modifier.height(14.dp))
-        SectionTitle("版本更新")
-        Surface(
-            color = cs.surface,
-            shape = RoundedCornerShape(32.dp),
-            modifier = Modifier.fillMaxWidth().softCardShadow(),
-            border = darkCardBorder(),
-        ) {
+        WaveSectionTitle("版本更新")
+        WaveCardSurface(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -166,7 +145,7 @@ fun SettingsScreen(
                         )
                     }
                     Spacer(Modifier.width(8.dp))
-                    Button(
+                    WaveButton(
                         onClick = { UpdateManager.startCheck() },
                         enabled = !checking && !downloading,
                     ) {
@@ -188,22 +167,13 @@ fun SettingsScreen(
                 when {
                     downloading -> {
                         Spacer(Modifier.height(8.dp))
-                        LinearProgressIndicator(
-                            progress = { downloadPercent / 100f },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = "正在下载 $downloadPercent%",
-                            color = cs.onSurfaceVariant,
-                            style = MaterialTheme.typography.labelSmall,
-                        )
+                        WaveProgress(downloadPercent / 100f, "正在下载 $downloadPercent%")
                     }
 
                     downloaded != null -> {
                         Spacer(Modifier.height(8.dp))
-                        Button(onClick = {
-                            val file = downloaded ?: return@Button
+                        WaveButton(onClick = {
+                            val file = downloaded ?: return@WaveButton
                             UpdateManager.install(context, file)
                         }) {
                             Text(
@@ -218,7 +188,7 @@ fun SettingsScreen(
 
                     available != null -> {
                         Spacer(Modifier.height(8.dp))
-                        Button(onClick = { UpdateManager.startDownload(context, available.info) }) {
+                        WaveButton(onClick = { UpdateManager.startDownload(context, available.info) }) {
                             Text("下载更新")
                         }
                     }
@@ -232,7 +202,7 @@ fun SettingsScreen(
                     )
                 }
                 Spacer(Modifier.height(4.dp))
-                TextButton(
+                WaveTextButton(
                     onClick = { openUrl("https://github.com/JING-photograph/freqgen") },
                     contentPadding = PaddingValues(0.dp),
                 ) {
@@ -246,33 +216,9 @@ fun SettingsScreen(
         }
 
         Spacer(Modifier.height(14.dp))
-        SectionTitle("关于")
-        Surface(
-            color = cs.surface,
-            shape = RoundedCornerShape(32.dp),
-            modifier = Modifier.fillMaxWidth().softCardShadow(),
-            border = darkCardBorder(),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onOpenLicenses() }
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "开源许可",
-                    color = cs.onSurface,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = "›",
-                    color = cs.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
+        WaveSectionTitle("关于")
+        WaveCard(verticalPadding = 8.dp) {
+            WaveNavigationRow(label = "开源许可", onClick = onOpenLicenses)
         }
         Spacer(Modifier.height(24.dp))
     }
@@ -280,7 +226,7 @@ fun SettingsScreen(
     val notesInfo = result as? UpdateResult.Available
     if (UpdateManager.showNotes && notesInfo != null) {
         val info = notesInfo.info
-        AlertDialog(
+        WaveDialog(
             onDismissRequest = { UpdateManager.dismissNotes() },
             title = { Text("发现新版本 ${info.latestVersion}") },
             text = {
@@ -300,12 +246,12 @@ fun SettingsScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
+                WaveTextButton(onClick = {
                     UpdateManager.startDownload(context, info)
                 }) { Text("下载并安装") }
             },
             dismissButton = {
-                TextButton(onClick = { UpdateManager.dismissNotes() }) { Text("稍后") }
+                WaveTextButton(onClick = { UpdateManager.dismissNotes() }) { Text("稍后") }
             },
         )
     }
