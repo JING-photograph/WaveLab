@@ -16,7 +16,8 @@ import androidx.compose.ui.text.font.FontWeight
 internal fun SectionTitle(text: String) {
     Text(text, Modifier.padding(bottom = 6.dp),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = MaterialTheme.typography.labelMedium)
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.SemiBold)
 }
 
 @Composable
@@ -39,7 +40,7 @@ internal fun SwitchRow(
     ) {
         Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { icon() }
         Spacer(Modifier.width(8.dp))
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.width(12.dp))
         Switch(checked = checked, onCheckedChange = null)
     }

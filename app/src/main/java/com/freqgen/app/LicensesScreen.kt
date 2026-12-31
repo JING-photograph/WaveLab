@@ -185,7 +185,7 @@ internal fun LicenseItem(name: String, detail: String) {
             text = name,
             color = cs.onSurface,
             style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium,
+            fontWeight = FontWeight.SemiBold,
         )
         Text(
             text = detail,

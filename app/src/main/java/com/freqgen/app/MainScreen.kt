@@ -120,7 +120,7 @@ internal fun MainScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text("扫频参数", fontWeight = FontWeight.Medium)
+                        Text("扫频参数", fontWeight = FontWeight.SemiBold)
                         Text(
                             "${sweep.start} → ${sweep.end} Hz · ${sweep.ms} ms",
                             fontFamily = FontFamily.Monospace,

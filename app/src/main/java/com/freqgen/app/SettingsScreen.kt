@@ -99,6 +99,7 @@ fun SettingsScreen(
                     text = "主题",
                     color = cs.onSurface,
                     style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
                 )
                 Spacer(Modifier.height(6.dp))
                 FlClashSegmented(
@@ -263,6 +264,7 @@ fun SettingsScreen(
                     text = "开源许可",
                     color = cs.onSurface,
                     style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f),
                 )
                 Text(

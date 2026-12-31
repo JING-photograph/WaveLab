@@ -101,7 +101,7 @@ fun GeneratorHome(
                             ) {
                                 SineGlyph()
                                 Spacer(Modifier.width(8.dp))
-                                Text("$waveformLabel  ›", fontWeight = FontWeight.Medium)
+                                Text("$waveformLabel  ›", fontWeight = FontWeight.Normal)
                             }
                             Spacer(Modifier.width(8.dp).weight(1f))
                             StatusLabel(status, active)
@@ -236,7 +236,7 @@ private fun StatusLabel(status: String, active: Boolean) {
 private fun ConfigRow(label: String, value: String, onClick: () -> Unit) {
     Surface(onClick = onClick, color = MaterialTheme.colorScheme.surface) {
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, Modifier.weight(1f), fontWeight = FontWeight.Medium)
+            Text(label, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
             if (value.isNotEmpty()) Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(" ›", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

@@ -83,7 +83,7 @@ fun FrequencySection(
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(frequency, Modifier.clickable(role = Role.Button, onClickLabel = "输入频率", onClick = onOpenDialog)
             .heightIn(min = 48.dp).wrapContentHeight(),
-            fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium,
+            fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Normal,
             style = MaterialTheme.typography.headlineLarge)
         Slider(position, onSlide, colors = generatorSliderColors())
         BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -113,7 +113,7 @@ fun ParameterSlider(
     change: (Double) -> Unit
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(title, Modifier.weight(1f), fontWeight = FontWeight.Medium)
+        Text(title, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
         Text(label, fontFamily = FontFamily.Monospace)
     }
     Slider(value.toFloat(), { change(it.toDouble()) }, valueRange = range,
