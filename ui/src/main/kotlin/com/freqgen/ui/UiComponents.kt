@@ -176,6 +176,19 @@ fun SunGlyph(modifier: Modifier = Modifier) {
 }
 
 @Composable
+fun CloseGlyph(modifier: Modifier = Modifier) {
+    val color = LocalContentColor.current
+    Canvas(modifier.size(18.dp)) {
+        val margin = 3.dp.toPx()
+        val stroke = 2.dp.toPx()
+        drawLine(color, Offset(margin, margin), Offset(size.width - margin, size.height - margin),
+            stroke, StrokeCap.Round)
+        drawLine(color, Offset(size.width - margin, margin), Offset(margin, size.height - margin),
+            stroke, StrokeCap.Round)
+    }
+}
+
+@Composable
 fun MoonGlyph(cutout: Color, modifier: Modifier = Modifier) {
     val color = LocalContentColor.current
     Canvas(modifier.size(20.dp)) {

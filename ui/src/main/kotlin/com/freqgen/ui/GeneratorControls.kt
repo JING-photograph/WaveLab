@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,10 +32,10 @@ fun ParameterChoice(
 ) {
     var expanded by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
-    Box(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                .clickable(enabled = enabled, role = Role.Button) { expanded = true },
+                .clickable(enabled = enabled, role = Role.Button) { expanded = !expanded },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -43,17 +45,28 @@ fun ParameterChoice(
                 color = if (enabled) colors.onSurface else colors.onSurfaceVariant,
             )
             Text(
-                "$value ▾",
+                if (expanded) "$value ▴" else "$value ▾",
                 fontFamily = FontFamily.Monospace,
                 color = if (enabled) colors.primary else colors.onSurfaceVariant,
             )
         }
-        DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
-            options.forEachIndexed { i, name ->
-                DropdownMenuItem(text = { Text(name) }, onClick = {
-                    expanded = false
-                    onSelect(i)
-                })
+        if (expanded) {
+            Column(Modifier.fillMaxWidth().selectableGroup()) {
+                options.forEachIndexed { index, name ->
+                    val selected = name == value
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            .selectable(selected, role = Role.RadioButton, onClick = {
+                                expanded = false
+                                onSelect(index)
+                            }),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(name, Modifier.weight(1f))
+                        RadioButton(selected, onClick = null)
+                    }
+                    if (index != options.lastIndex) HorizontalDivider()
+                }
             }
         }
     }

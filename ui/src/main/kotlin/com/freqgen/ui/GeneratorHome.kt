@@ -158,24 +158,28 @@ fun GeneratorHome(
             )
         }
     }
-    if (choosingWaveform || choosingRoute || showingAdvanced) {
-        val choices = when {
-            choosingWaveform -> waveforms
-            choosingRoute -> routes
-            else -> emptyList()
-        }
+    if (choosingWaveform || choosingRoute) {
+        val choices = if (choosingWaveform) waveforms else routes
         val selectedValue = if (choosingWaveform) waveformLabel else routeLabel
-        val title = when {
-            choosingWaveform -> "波形选择"
-            choosingRoute -> "声道模式"
-            else -> "更多参数"
-        }
+        val title = if (choosingWaveform) "波形选择" else "声道模式"
         val dismiss = {
             choosingWaveform = false
             choosingRoute = false
-            showingAdvanced = false
         }
+        ChoiceSheet(
+            title = title,
+            options = choices,
+            selectedIndex = choices.indexOf(selectedValue),
+            onSelect = { index ->
+                if (choosingWaveform) onWaveform(index) else onRoute(index)
+                dismiss()
+            },
+            onDismiss = dismiss,
+        )
+    }
+    if (showingAdvanced) {
         var sheetHeaderHeight by remember { mutableStateOf(72.dp) }
+        val dismiss = { showingAdvanced = false }
         ModalBottomSheet(
             onDismissRequest = dismiss,
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -189,48 +193,17 @@ fun GeneratorHome(
                         .padding(horizontal = layout.horizontalPadding)
                         .padding(top = sheetHeaderHeight)
                         .padding(bottom = 20.dp)
-                        .then(if (choices.isNotEmpty()) Modifier.selectableGroup() else Modifier)
                 ) {
-                    if (choices.isNotEmpty()) {
-                        GeneratorCard(verticalPadding = 4.dp) {
-                            choices.forEachIndexed { index, name ->
-                                val selected = name == selectedValue
-                                Row(
-                                    Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                                        .selectable(selected, role = Role.RadioButton, onClick = {
-                                            if (choosingWaveform) onWaveform(index) else onRoute(index)
-                                            dismiss()
-                                        }),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(name, Modifier.weight(1f))
-                                    RadioButton(selected, onClick = null)
-                                }
-                                if (index != choices.lastIndex) HorizontalDivider()
-                            }
-                        }
-                    } else {
-                        GeneratorCard(verticalPadding = 12.dp) {
-                            advanced()
-                        }
+                    GeneratorCard(verticalPadding = 12.dp) {
+                        advanced()
                     }
                 }
                 GradientHeader(
-                    title = title,
+                    title = "更多参数",
                     layout = layout,
                     onHeightChanged = { sheetHeaderHeight = it },
                     navigation = {
-                        RoundPageButton("关闭", dismiss) {
-                            val color = LocalContentColor.current
-                            Canvas(Modifier.size(18.dp)) {
-                                val margin = 3.dp.toPx()
-                                val stroke = 2.dp.toPx()
-                                drawLine(color, Offset(margin, margin), Offset(size.width - margin, size.height - margin),
-                                    stroke, StrokeCap.Round)
-                                drawLine(color, Offset(size.width - margin, margin), Offset(margin, size.height - margin),
-                                    stroke, StrokeCap.Round)
-                            }
-                        }
+                        RoundPageButton("关闭", dismiss) { CloseGlyph() }
                     },
                 )
             }
@@ -239,7 +212,7 @@ fun GeneratorHome(
 }
 
 @Composable
-private fun GeneratorCard(
+internal fun GeneratorCard(
     verticalPadding: Dp = 8.dp,
     spacing: Dp = 0.dp,
     content: @Composable ColumnScope.() -> Unit,
