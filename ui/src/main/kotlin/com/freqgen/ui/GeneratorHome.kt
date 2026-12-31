@@ -192,11 +192,10 @@ fun GeneratorHome(
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = layout.horizontalPadding)
                         .padding(top = sheetHeaderHeight)
-                        .padding(bottom = 20.dp)
+                        .padding(bottom = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    GeneratorCard(verticalPadding = 12.dp) {
-                        advanced()
-                    }
+                    advanced()
                 }
                 GradientHeader(
                     title = "更多参数",
@@ -212,7 +211,7 @@ fun GeneratorHome(
 }
 
 @Composable
-internal fun GeneratorCard(
+fun GeneratorCard(
     verticalPadding: Dp = 8.dp,
     spacing: Dp = 0.dp,
     content: @Composable ColumnScope.() -> Unit,

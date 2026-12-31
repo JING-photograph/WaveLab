@@ -22,51 +22,34 @@ import androidx.compose.ui.unit.dp
 internal val waveNames = listOf("正弦波", "白噪声", "方波", "三角波", "锯齿波", "粉红噪声", "扫频")
 internal val routeNames = listOf("双路联动", "仅左声道", "仅右声道", "左右反相", "相位差", "独立输出")
 
+/** A standalone white section with a title and always-visible single-choice options. */
 @Composable
-fun ParameterChoice(
+fun OptionCard(
     title: String,
-    value: String,
     options: List<String>,
+    selectedIndex: Int,
     enabled: Boolean = true,
     onSelect: (Int) -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    val colors = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                .clickable(enabled = enabled, role = Role.Button) { expanded = !expanded },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                title,
-                Modifier.weight(1f),
-                fontWeight = FontWeight.Medium,
-                color = if (enabled) colors.onSurface else colors.onSurfaceVariant,
-            )
-            Text(
-                if (expanded) "$value ▴" else "$value ▾",
-                fontFamily = FontFamily.Monospace,
-                color = if (enabled) colors.primary else colors.onSurfaceVariant,
-            )
-        }
-        if (expanded) {
-            Column(Modifier.fillMaxWidth().selectableGroup()) {
-                options.forEachIndexed { index, name ->
-                    val selected = name == value
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                            .selectable(selected, role = Role.RadioButton, onClick = {
-                                expanded = false
-                                onSelect(index)
-                            }),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(name, Modifier.weight(1f))
-                        RadioButton(selected, onClick = null)
-                    }
-                    if (index != options.lastIndex) HorizontalDivider()
+    GeneratorCard(verticalPadding = 12.dp) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Column(Modifier.fillMaxWidth().padding(top = 4.dp).selectableGroup()) {
+            options.forEachIndexed { index, name ->
+                val selected = index == selectedIndex
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .selectable(selected, enabled = enabled, role = Role.RadioButton,
+                            onClick = { onSelect(index) }),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(name, Modifier.weight(1f))
+                    RadioButton(selected, onClick = null, enabled = enabled)
                 }
+                if (index != options.lastIndex) HorizontalDivider()
             }
         }
     }

@@ -11,8 +11,9 @@ import com.freqgen.audio.Stage
 import com.freqgen.dsp.*
 import com.freqgen.ui.AppLayout
 import com.freqgen.ui.GeneratorHome
+import com.freqgen.ui.GeneratorCard
+import com.freqgen.ui.OptionCard
 import com.freqgen.ui.FrequencySection
-import com.freqgen.ui.ParameterChoice
 import com.freqgen.ui.ParameterSlider
 import kotlin.math.round
 import kotlin.math.roundToInt
@@ -137,34 +138,40 @@ private fun SignalControls(
 ) {
     if (channel.wave == Wave.SQUARE) {
         val limit = channel.minDuty(plan.rate)
-        ParameterSlider("占空比", channel.duty * 100, limit.toFloat()..(100 - limit).toFloat(),
-            "${(channel.duty * 100).roundToInt()}%") {
-            update(channel.copy(duty = round(it) / 100), false)
+        GeneratorCard(verticalPadding = 12.dp) {
+            ParameterSlider("占空比", channel.duty * 100, limit.toFloat()..(100 - limit).toFloat(),
+                "${(channel.duty * 100).roundToInt()}%") {
+                update(channel.copy(duty = round(it) / 100), false)
+            }
         }
     }
     if (channel.wave == Wave.SAW) {
-        ParameterChoice(
+        OptionCard(
             title = "方向",
-            value = if (channel.falling) "下降" else "上升",
             options = listOf("上升", "下降"),
+            selectedIndex = if (channel.falling) 1 else 0,
         ) {
             update(channel.copy(falling = it == 1), false)
         }
     }
     if (!channel.noise) {
-        ParameterSlider("初相", channel.phase, 0f..360f, "${channel.phase.toInt()}°") {
-            update(channel.copy(phase = round(it)), false)
+        GeneratorCard(verticalPadding = 12.dp) {
+            ParameterSlider("初相", channel.phase, 0f..360f, "${channel.phase.toInt()}°") {
+                update(channel.copy(phase = round(it)), false)
+            }
         }
     }
     if (plan.route == Route.PHASE) {
-        ParameterSlider("右路相位差", plan.offset, 0f..360f, "${plan.offset.toInt()}°") {
-            configure(plan.copy(offset = round(it)), false)
+        GeneratorCard(verticalPadding = 12.dp) {
+            ParameterSlider("右路相位差", plan.offset, 0f..360f, "${plan.offset.toInt()}°") {
+                configure(plan.copy(offset = round(it)), false)
+            }
         }
     }
-    ParameterChoice(
+    OptionCard(
         title = "采样率",
-        value = "${plan.rate} Hz",
         options = listOf("44100 Hz", "48000 Hz"),
+        selectedIndex = if (plan.rate == 44100) 0 else 1,
         enabled = stage == Stage.IDLE || stage == Stage.FAILED,
     ) {
         val rate = if (it == 0) 44100 else 48000
@@ -172,10 +179,10 @@ private fun SignalControls(
             right = plan.right.safeDuty(rate)), false)
     }
     if (plan.route == Route.INDEPENDENT) {
-        ParameterChoice(
+        OptionCard(
             title = "极性",
-            value = if (channel.inverted) "反相" else "正常",
             options = listOf("正常", "反相"),
+            selectedIndex = if (channel.inverted) 1 else 0,
         ) {
             update(channel.copy(inverted = it == 1), false)
         }
