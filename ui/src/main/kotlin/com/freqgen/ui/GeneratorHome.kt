@@ -188,6 +188,10 @@ fun GeneratorHome(
                     FilledTonalIconButton(
                         onClick = dismiss,
                         shape = CircleShape,
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = generatorControlFill(),
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                        ),
                         modifier = Modifier.size(48.dp).semantics { contentDescription = "关闭" },
                     ) {
                         val color = LocalContentColor.current
