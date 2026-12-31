@@ -3,30 +3,24 @@
 package com.freqgen.app
 
 import com.freqgen.ui.AppLayout
-import com.freqgen.ui.AppShapes
-import com.freqgen.ui.BackArrowGlyph
+import com.freqgen.ui.SettingsPage
+import com.freqgen.ui.softCardShadow
+import com.freqgen.ui.darkCardBorder
 
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -34,7 +28,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -78,144 +71,109 @@ internal fun LicensesScreen(layout: AppLayout, onBack: () -> Unit) {
             }
             .filter { it.isNotEmpty() }
     }
-    Scaffold(
-        containerColor = cs.background,
-        contentWindowInsets = WindowInsets.safeDrawing,
-    ) { padding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
+    SettingsPage("开源许可", layout, onBack) {
+        Text(
+            text = "开源组件均以 Apache License 2.0 授权",
+            color = cs.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Spacer(Modifier.height(8.dp))
+        Surface(
+            color = cs.surface,
+            shape = RoundedCornerShape(32.dp),
+            modifier = Modifier.fillMaxWidth().softCardShadow(),
+            border = darkCardBorder(),
         ) {
-        Column(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .widthIn(max = layout.singleColumnMaxWidth)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = layout.horizontalPadding, vertical = 6.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    onClick = onBack,
-                    modifier = Modifier.size(48.dp),
-                    shape = CircleShape,
-                    color = cs.surfaceContainerHigh,
-                    contentColor = cs.onSurface,
-                ) {
-                    Box(contentAlignment = Alignment.Center) { BackArrowGlyph() }
-                }
-                Spacer(Modifier.width(14.dp))
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                LicenseItem(
+                    name = "Jetpack Compose",
+                    detail = "ui · foundation · runtime · material3",
+                )
+                LicenseItem(
+                    name = "AndroidX",
+                    detail = "activity · core · lifecycle 等",
+                )
+                LicenseItem(
+                    name = "Kotlin",
+                    detail = "标准库与 kotlinx.coroutines",
+                )
                 Text(
-                    text = "开源许可",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = cs.onBackground,
+                    text = "传递依赖同样适用 Apache 2.0",
+                    color = cs.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall,
                 )
             }
-            Spacer(Modifier.height(14.dp))
-            Text(
-                text = "开源组件均以 Apache License 2.0 授权",
-                color = cs.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall,
-            )
-            Spacer(Modifier.height(8.dp))
-            Surface(
-                color = cs.surfaceContainer,
-                shape = AppShapes.card,
-                modifier = Modifier.fillMaxWidth(),
+        }
+        Spacer(Modifier.height(14.dp))
+        SectionTitle("Apache License 2.0")
+        Surface(
+            color = cs.surface,
+            shape = RoundedCornerShape(32.dp),
+            modifier = Modifier.fillMaxWidth().softCardShadow(),
+            border = darkCardBorder(),
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    LicenseItem(
-                        name = "Jetpack Compose",
-                        detail = "ui · foundation · runtime · material3",
-                    )
-                    LicenseItem(
-                        name = "AndroidX",
-                        detail = "activity · core · lifecycle 等",
-                    )
-                    LicenseItem(
-                        name = "Kotlin",
-                        detail = "标准库与 kotlinx.coroutines",
-                    )
-                    Text(
-                        text = "传递依赖同样适用 Apache 2.0",
-                        color = cs.onSurfaceVariant,
-                        style = MaterialTheme.typography.labelSmall,
-                    )
-                }
-            }
-            Spacer(Modifier.height(14.dp))
-            SectionTitle("Apache License 2.0")
-            Surface(
-                color = cs.surfaceContainerLow,
-                shape = AppShapes.card,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    val sectionPattern = remember { Regex("^(\\d+\\.\\s[^.]+\\.)\\s*(.*)$") }
-                    licenseBlocks.forEachIndexed { index, block ->
-                        val isDocTitle = index == 0
-                        val isTermsTitle = block.startsWith("TERMS AND CONDITIONS")
-                        val isAppendix = block.startsWith("END OF TERMS") ||
-                            block.startsWith("APPENDIX")
-                        val section = sectionPattern.matchEntire(block)
-                        if (section != null) {
-                            Column(
+                val sectionPattern = remember { Regex("^(\\d+\\.\\s[^.]+\\.)\\s*(.*)$") }
+                licenseBlocks.forEachIndexed { index, block ->
+                    val isDocTitle = index == 0
+                    val isTermsTitle = block.startsWith("TERMS AND CONDITIONS")
+                    val isAppendix = block.startsWith("END OF TERMS") ||
+                        block.startsWith("APPENDIX")
+                    val section = sectionPattern.matchEntire(block)
+                    if (section != null) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                text = section.groupValues[1],
                                 modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
+                                color = cs.onSurfaceVariant,
+                                fontSize = 12.sp,
+                                lineHeight = 18.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                textAlign = TextAlign.Start,
+                            )
+                            if (section.groupValues[2].isNotEmpty()) {
                                 Text(
-                                    text = section.groupValues[1],
+                                    text = section.groupValues[2],
                                     modifier = Modifier.fillMaxWidth(),
                                     color = cs.onSurfaceVariant,
                                     fontSize = 12.sp,
                                     lineHeight = 18.sp,
-                                    fontWeight = FontWeight.SemiBold,
                                     textAlign = TextAlign.Start,
                                 )
-                                if (section.groupValues[2].isNotEmpty()) {
-                                    Text(
-                                        text = section.groupValues[2],
-                                        modifier = Modifier.fillMaxWidth(),
-                                        color = cs.onSurfaceVariant,
-                                        fontSize = 12.sp,
-                                        lineHeight = 18.sp,
-                                        textAlign = TextAlign.Start,
-                                    )
-                                }
                             }
-                        } else {
-                            Text(
-                                text = block,
-                                modifier = Modifier.fillMaxWidth(),
-                                color = cs.onSurfaceVariant,
-                                fontSize = if (isDocTitle) 15.sp else 12.sp,
-                                lineHeight = if (isDocTitle) 20.sp else 18.sp,
-                                fontWeight = if (isDocTitle || isTermsTitle || isAppendix) {
-                                    FontWeight.SemiBold
-                                } else {
-                                    FontWeight.Normal
-                                },
-                                textAlign = if (isDocTitle || isTermsTitle) {
-                                    TextAlign.Center
-                                } else {
-                                    TextAlign.Start
-                                },
-                            )
                         }
+                    } else {
+                        Text(
+                            text = block,
+                            modifier = Modifier.fillMaxWidth(),
+                            color = cs.onSurfaceVariant,
+                            fontSize = if (isDocTitle) 15.sp else 12.sp,
+                            lineHeight = if (isDocTitle) 20.sp else 18.sp,
+                            fontWeight = if (isDocTitle || isTermsTitle || isAppendix) {
+                                FontWeight.SemiBold
+                            } else {
+                                FontWeight.Normal
+                            },
+                            textAlign = if (isDocTitle || isTermsTitle) {
+                                TextAlign.Center
+                            } else {
+                                TextAlign.Start
+                            },
+                        )
                     }
                 }
             }
-            Spacer(Modifier.height(24.dp))
         }
-        }
+        Spacer(Modifier.height(24.dp))
     }
 }
 
@@ -236,4 +194,3 @@ internal fun LicenseItem(name: String, detail: String) {
         )
     }
 }
-
