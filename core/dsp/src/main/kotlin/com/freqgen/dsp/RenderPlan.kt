@@ -44,7 +44,6 @@ data class Channel(
     val phase: Double = 0.0,
     val duty: Double = 0.5,
     val falling: Boolean = false,
-    val muted: Boolean = false,
     val inverted: Boolean = false,
     val seed: Long = 1L,
     val sweep: Sweep = Sweep()
@@ -60,7 +59,7 @@ data class Channel(
         return copy(duty = duty.coerceIn(min / 100.0, (100 - min) / 100.0))
     }
 
-    val gain = if (muted) 0.0 else 10.0.pow(db / 20.0)
+    val gain = 10.0.pow(db / 20.0)
     val noise get() = wave == Wave.WHITE || wave == Wave.PINK
     fun length(rate: Int) = if (wave == Wave.SWEEP) sweep.length(rate) else Long.MAX_VALUE
 }
@@ -85,17 +84,11 @@ data class RenderPlan(
     fun switch(target: Route, useRight: Boolean = false): RenderPlan {
         if (route == target) return this
         if (target == Route.INDEPENDENT) {
-            val baseRight = linkedFromRight
-            val base = if (baseRight == null) independent() else RenderPlan(
+            val baseRight = linkedFromRight ?: return independent()
+            return RenderPlan(
                 left = if (baseRight) right else left,
                 right = if (baseRight) left else right,
                 route = target, rate = rate, offset = offset
-            )
-            // The mute control was removed; a channel parked while in LEFT/RIGHT
-            // (or restored from an old plan) must not leave a dead channel here.
-            return base.copy(
-                left = base.left.copy(muted = false),
-                right = base.right.copy(muted = false),
             )
         }
         if (route != Route.INDEPENDENT) return copy(route = target)
@@ -107,14 +100,10 @@ data class RenderPlan(
     fun independent(): RenderPlan {
         if (route == Route.INDEPENDENT) return this
         val second = when (route) {
-            Route.LEFT -> left.copy(muted = true)
             Route.INVERTED -> left.copy(inverted = !left.inverted)
             Route.PHASE -> left.copy(phase = (left.phase + offset) % 360)
             else -> left
         }
-        return copy(
-            left = if (route == Route.RIGHT) left.copy(muted = true) else left,
-            right = second, route = Route.INDEPENDENT
-        )
+        return copy(right = second, route = Route.INDEPENDENT)
     }
 }

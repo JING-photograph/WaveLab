@@ -41,7 +41,7 @@ internal fun WaveformPanel(engine: AudioEngine, playing: Boolean, plan: RenderPl
             val channel = plan.left
             val sampleHz = if (channel.noise) 1000.0 else 187.5
             val previewWave = if (channel.wave == Wave.SWEEP) Wave.SINE else channel.wave
-            val source = channel.copy(wave = previewWave, hz = sampleHz, muted = false, db = 0.0)
+            val source = channel.copy(wave = previewWave, hz = sampleHz, db = 0.0)
             val previewPlan = RenderPlan(left = source.safeDuty(48000))
             val renderer = SignalRenderer(previewPlan)
             val buffer = FloatArray(1024)

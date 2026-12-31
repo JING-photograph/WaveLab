@@ -65,7 +65,7 @@ class SignalRendererTest {
         renderer.render(data)
         assertEquals(0f, data[data.size - 2], 0.0001f)
         assertEquals(1f, data.last(), 0.0001f)
-        renderer.update(RenderPlan(Channel(muted = true), Channel(hz = 400.0), Route.INDEPENDENT))
+        renderer.update(RenderPlan(Channel(db = 0.0), Channel(hz = 400.0), Route.INDEPENDENT))
         renderer.render(data)
         assertEquals(0f, data[data.size - 2], 0.0001f)
         val count = (24001 until data.size step 2).count { data[it-2] <= 0 && data[it] > 0 }

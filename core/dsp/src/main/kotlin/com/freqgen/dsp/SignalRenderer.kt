@@ -149,6 +149,9 @@ class SignalRenderer(initial: RenderPlan) {
     private val left = Voice(initial.rate, initial.left)
     private val right = Voice(initial.rate, initial.independent().right)
     private var plan = initial
+    private val gateRamp = (1.0 - exp(-1.0 / (initial.rate * 0.004))).toFloat()
+    private var leftGate = if (initial.route == Route.RIGHT) 0f else 1f
+    private var rightGate = if (initial.route == Route.LEFT) 0f else 1f
 
     init {
         left.current.reset(initial.independent().left)
@@ -171,10 +174,16 @@ class SignalRenderer(initial: RenderPlan) {
 
     fun render(stereo: FloatArray, frames: Int = stereo.size / 2): Int {
         require(frames in 0..stereo.size / 2)
+        val leftTarget = if (plan.route == Route.RIGHT) 0f else 1f
+        val rightTarget = if (plan.route == Route.LEFT) 0f else 1f
         for (i in 0 until frames) {
             if (left.current.finished && right.current.finished) return i
-            stereo[2 * i] = left.next()
-            stereo[2 * i + 1] = right.next()
+            val l = left.next()
+            val r = right.next()
+            leftGate += (leftTarget - leftGate) * gateRamp
+            rightGate += (rightTarget - rightGate) * gateRamp
+            stereo[2 * i] = l * leftGate
+            stereo[2 * i + 1] = r * rightGate
         }
         return frames
     }

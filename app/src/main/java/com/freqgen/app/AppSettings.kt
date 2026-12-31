@@ -39,11 +39,9 @@ class AppSettings(context: Context) {
                     prefs.getFloat(AppPrefs.KEY_LEVEL_DB, -24f).toDouble()))
             } else {
                 val data = JSONObject(json)
-                val plan = RenderPlan(decode(data.getJSONObject("left")), decode(data.getJSONObject("right")),
+                RenderPlan(decode(data.getJSONObject("left")), decode(data.getJSONObject("right")),
                     Route.valueOf(data.getString("route")), data.getDouble("offset"), data.getInt("rate"),
                     if (data.has("baseRight")) data.getBoolean("baseRight") else null)
-                // Older builds persisted the removed mute toggle; never restore a dead channel.
-                plan.copy(left = plan.left.copy(muted = false), right = plan.right.copy(muted = false))
             }
         } catch (_: Exception) {
             RenderPlan()
@@ -61,7 +59,7 @@ class AppSettings(context: Context) {
     private fun encode(c: Channel): JSONObject = with(c.sweep) {
         JSONObject().put("wave", c.wave.name).put("hz", c.hz).put("db", c.db)
             .put("phase", c.phase).put("duty", c.duty).put("falling", c.falling)
-            .put("muted", c.muted).put("inverted", c.inverted).put("seed", c.seed)
+            .put("inverted", c.inverted).put("seed", c.seed)
             .put("start", start).put("end", end).put("ms", ms).put("log", logarithmic)
             .put("direction", direction.name).put("repeats", repeats).put("gap", gapMs)
     }
@@ -69,7 +67,7 @@ class AppSettings(context: Context) {
     private fun decode(data: JSONObject) = with(data) {
         Channel(Wave.valueOf(getString("wave")), getDouble("hz"), getDouble("db"),
             getDouble("phase"), getDouble("duty"), getBoolean("falling"),
-            getBoolean("muted"), getBoolean("inverted"), getLong("seed"),
+            getBoolean("inverted"), getLong("seed"),
             Sweep(getDouble("start"), getDouble("end"), getLong("ms"), getBoolean("log"),
                 Direction.valueOf(getString("direction")), getInt("repeats"), getLong("gap")))
     }
