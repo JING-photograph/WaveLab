@@ -13,7 +13,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.freqgen.app"
+        applicationId = "com.wavelab.app"
         minSdk = 26
         targetSdk = 37
         versionCode = 18
