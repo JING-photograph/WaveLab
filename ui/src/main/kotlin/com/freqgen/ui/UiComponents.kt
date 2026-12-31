@@ -53,7 +53,7 @@ fun FlClashSegmented(
     Surface(
         modifier = modifier,
         shape = AppShapes.segmentedTrack,
-        color = cs.surfaceContainerHigh,
+        color = generatorControlFill(),
     ) {
         Row(
             modifier = Modifier.padding(4.dp),

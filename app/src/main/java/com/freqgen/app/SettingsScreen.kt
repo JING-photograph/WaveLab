@@ -13,6 +13,7 @@ import com.freqgen.ui.MoonGlyph
 import com.freqgen.ui.ScreenGlyph
 import com.freqgen.ui.HistoryGlyph
 import com.freqgen.ui.PlayGlyph
+import com.freqgen.ui.generatorControlFill
 
 import android.content.Intent
 import android.net.Uri
@@ -112,7 +113,7 @@ fun SettingsScreen(
                             1 -> SunGlyph()
                             else -> MoonGlyph(
                                 cutout = if (selected) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                else generatorControlFill(),
                             )
                         }
                     },

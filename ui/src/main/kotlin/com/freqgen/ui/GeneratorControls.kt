@@ -86,7 +86,7 @@ fun ParameterSlider(
 }
 
 @Composable
-internal fun generatorControlFill() = with(MaterialTheme.colorScheme) {
+fun generatorControlFill() = with(MaterialTheme.colorScheme) {
     if (surface.luminance() < 0.5f) surfaceContainerHigh else surfaceContainer
 }
 
