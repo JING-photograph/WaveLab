@@ -238,3 +238,13 @@ fun PlayGlyph(modifier: Modifier = Modifier) {
         drawPath(path, color)
     }
 }
+
+@Composable
+fun MoreGlyph(modifier: Modifier = Modifier) {
+    val color = LocalContentColor.current
+    Canvas(modifier.size(20.dp)) {
+        for (position in listOf(0.2f, 0.5f, 0.8f)) {
+            drawCircle(color, radius = size.minDimension * 0.08f, center = Offset(size.width * position, center.y))
+        }
+    }
+}

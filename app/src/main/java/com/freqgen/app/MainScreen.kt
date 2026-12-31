@@ -45,6 +45,7 @@ internal fun MainScreen(
     val wave = channel.wave
     var frequencyOpen by remember { mutableStateOf(false) }
     var sweepOpen by remember { mutableStateOf(false) }
+    var presetsOpen by rememberSaveable { mutableStateOf(false) }
     val settings = remember { AppSettings(context) }
 
     DisposableEffect(rememberParams) {
@@ -104,7 +105,7 @@ internal fun MainScreen(
                     onSelect = { right = it == 1 },
                 )
             }
-            WaveformPanel(engine, state.stage == Stage.PLAYING, plan, waveHeight)
+            WaveformPanel(engine, state.stage == Stage.PLAYING, waveHeight)
         },
         parameters = {
             if (!channel.noise && wave != Wave.SWEEP) {
@@ -137,8 +138,32 @@ internal fun MainScreen(
                 update(channel.copy(db = round(it * 10) / 10))
             }
         },
+        onOpenPresets = { presetsOpen = true },
         advanced = { SignalControls(plan, channel, ::update, engine::configure, state.stage) },
     )
+    if (presetsOpen) {
+        SignalPresetsSheet(
+            layout = layout,
+            repository = (context.applicationContext as FreqGenApplication).presets,
+            currentPlan = { engine.plan.value },
+            canLoad = state.stage.canLoadPreset,
+            onDismiss = { presetsOpen = false },
+            onLoad = { preset ->
+                if (!engine.session.value.stage.canLoadPreset) {
+                    false
+                } else {
+                    engine.configure(preset.plan)
+                    val applied = engine.plan.value == preset.plan
+                    if (applied) {
+                        right = false
+                        settings.savePlan(preset.plan)
+                        presetsOpen = false
+                    }
+                    applied
+                }
+            },
+        )
+    }
     if (frequencyOpen) FreqInputDialog(channel.hz, { frequencyOpen = false }) {
         frequency(it.toDouble(), false)
         frequencyOpen = false
@@ -148,6 +173,9 @@ internal fun MainScreen(
         sweepOpen = false
     }
 }
+
+private val Stage.canLoadPreset: Boolean
+    get() = this == Stage.IDLE || this == Stage.FAILED
 
 @Composable
 private fun SignalControls(

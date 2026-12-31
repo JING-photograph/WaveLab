@@ -14,6 +14,7 @@ import android.provider.Settings
 
 class FreqGenApplication : Application() {
     val audio by lazy { AudioEngine(this) }
+    internal val presets by lazy { SignalPresetRepository(filesDir) }
     private val mainHandler = Handler(Looper.getMainLooper())
     private val iconConfigObserver = object : ContentObserver(mainHandler) {
         override fun onChange(selfChange: Boolean) {

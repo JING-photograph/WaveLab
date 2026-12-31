@@ -31,10 +31,10 @@ fun GeneratorHome(
     onWaveform: (Int) -> Unit,
     signal: @Composable ColumnScope.(Dp) -> Unit,
     parameters: @Composable ColumnScope.() -> Unit,
+    onOpenPresets: () -> Unit,
     advanced: @Composable ColumnScope.() -> Unit,
 ) {
     var choosingWaveform by remember { mutableStateOf(false) }
-    var choosingRoute by remember { mutableStateOf(false) }
     var showingAdvanced by remember { mutableStateOf(false) }
     WavePage(
         title = "信号发生器",
@@ -64,9 +64,7 @@ fun GeneratorHome(
             val configuration: @Composable () -> Unit = {
                 WaveCardSurface {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)) {
-                        WaveNavigationRow("声道", routeLabel) { choosingRoute = true }
-                        WaveDivider()
-                        WaveNavigationRow("更多参数", "") { showingAdvanced = true }
+                        WaveNavigationRow("更多参数") { showingAdvanced = true }
                     }
                 }
             }
@@ -125,27 +123,34 @@ fun GeneratorHome(
                 .onSizeChanged { buttonHeight = with(density) { it.height.toDp() } },
         )
     }
-    if (choosingWaveform || choosingRoute) {
-        val choices = if (choosingWaveform) waveforms else routes
-        val selectedValue = if (choosingWaveform) waveformLabel else routeLabel
-        val title = if (choosingWaveform) "波形选择" else "声道模式"
-        val dismiss = {
-            choosingWaveform = false
-            choosingRoute = false
-        }
+    if (choosingWaveform) {
         ChoiceSheet(
-            title = title,
-            options = choices,
-            selectedIndex = choices.indexOf(selectedValue),
+            title = "波形选择",
+            options = waveforms,
+            selectedIndex = waveforms.indexOf(waveformLabel),
             onSelect = { index ->
-                if (choosingWaveform) onWaveform(index) else onRoute(index)
-                dismiss()
+                onWaveform(index)
+                choosingWaveform = false
             },
-            onDismiss = dismiss,
+            onDismiss = { choosingWaveform = false },
         )
     }
     if (showingAdvanced) {
-        WaveSheet(title = "更多参数", onDismiss = { showingAdvanced = false }, layout = layout, content = advanced)
+        WaveSheet(title = "更多参数", onDismiss = { showingAdvanced = false }, layout = layout) {
+            WaveCard {
+                WaveNavigationRow("信号预设") {
+                    showingAdvanced = false
+                    onOpenPresets()
+                }
+            }
+            OptionCard(
+                title = "声道模式",
+                options = routes,
+                selectedIndex = routes.indexOf(routeLabel),
+                onSelect = onRoute,
+            )
+            advanced()
+        }
     }
 }
 

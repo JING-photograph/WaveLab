@@ -62,9 +62,15 @@ fun WaveCard(
 }
 
 @Composable
-fun WaveIconButton(label: String, onClick: () -> Unit, icon: @Composable () -> Unit) {
+fun WaveIconButton(
+    label: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    icon: @Composable () -> Unit,
+) {
     Surface(
         onClick = onClick,
+        enabled = enabled,
         modifier = Modifier.size(48.dp).waveSurfaceShadow(CircleShape, MaterialTheme.colorScheme.surface).semantics { contentDescription = label },
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surface,

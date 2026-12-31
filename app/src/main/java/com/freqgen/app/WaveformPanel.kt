@@ -6,14 +6,11 @@ import androidx.lifecycle.*
 import androidx.compose.ui.unit.Dp
 import com.freqgen.audio.AudioEngine
 import com.freqgen.ui.GeneratorWaveform
-import com.freqgen.dsp.RenderPlan
-import com.freqgen.dsp.SignalRenderer
-import com.freqgen.dsp.Wave
 import kotlinx.coroutines.delay
 
 
 @Composable
-internal fun WaveformPanel(engine: AudioEngine, playing: Boolean, plan: RenderPlan, height: Dp) {
+internal fun WaveformPanel(engine: AudioEngine, playing: Boolean, height: Dp) {
     val owner = LocalContext.current as LifecycleOwner
     val data = remember { FloatArray(1024) }
     val scratch = remember { FloatArray(1024) }
@@ -36,18 +33,5 @@ internal fun WaveformPanel(engine: AudioEngine, playing: Boolean, plan: RenderPl
             }
         }
     }
-    val preview = remember(if (playing) null else plan) {
-        if (playing) null else {
-            val channel = plan.left
-            val sampleHz = if (channel.noise) 1000.0 else 187.5
-            val previewWave = if (channel.wave == Wave.SWEEP) Wave.SINE else channel.wave
-            val source = channel.copy(wave = previewWave, hz = sampleHz, db = 0.0)
-            val previewPlan = RenderPlan(left = source.safeDuty(48000))
-            val renderer = SignalRenderer(previewPlan)
-            val buffer = FloatArray(1024)
-            repeat(3) { renderer.render(buffer) }
-            buffer
-        }
-    }
-    GeneratorWaveform(playing, preview ?: data, tick, height)
+    GeneratorWaveform(playing, data, tick, height)
 }

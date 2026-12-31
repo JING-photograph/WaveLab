@@ -38,10 +38,7 @@ class AppSettings(context: Context) {
                 RenderPlan(Channel(wave, prefs.getFloat(AppPrefs.KEY_FREQ, 1000f).toDouble(),
                     prefs.getFloat(AppPrefs.KEY_LEVEL_DB, -24f).toDouble()))
             } else {
-                val data = JSONObject(json)
-                RenderPlan(decode(data.getJSONObject("left")), decode(data.getJSONObject("right")),
-                    Route.valueOf(data.getString("route")), data.getDouble("offset"), data.getInt("rate"),
-                    if (data.has("baseRight")) data.getBoolean("baseRight") else null)
+                RenderPlanJson.decode(JSONObject(json))
             }
         } catch (_: Exception) {
             RenderPlan()
@@ -50,26 +47,7 @@ class AppSettings(context: Context) {
 
     fun savePlan(plan: RenderPlan) {
         if (!rememberParams) return
-        val data = JSONObject().put("left", encode(plan.left)).put("right", encode(plan.right))
-            .put("route", plan.route.name).put("offset", plan.offset).put("rate", plan.rate)
-        plan.linkedFromRight?.let { data.put("baseRight", it) }
-        prefs.edit().putString("signal_plan_v1", data.toString()).apply()
-    }
-
-    private fun encode(c: Channel): JSONObject = with(c.sweep) {
-        JSONObject().put("wave", c.wave.name).put("hz", c.hz).put("db", c.db)
-            .put("phase", c.phase).put("duty", c.duty).put("falling", c.falling)
-            .put("inverted", c.inverted).put("seed", c.seed)
-            .put("start", start).put("end", end).put("ms", ms).put("log", logarithmic)
-            .put("direction", direction.name).put("repeats", repeats).put("gap", gapMs)
-    }
-
-    private fun decode(data: JSONObject) = with(data) {
-        Channel(Wave.valueOf(getString("wave")), getDouble("hz"), getDouble("db"),
-            getDouble("phase"), getDouble("duty"), getBoolean("falling"),
-            getBoolean("inverted"), getLong("seed"),
-            Sweep(getDouble("start"), getDouble("end"), getLong("ms"), getBoolean("log"),
-                Direction.valueOf(getString("direction")), getInt("repeats"), getLong("gap")))
+        prefs.edit().putString("signal_plan_v1", RenderPlanJson.encode(plan).toString()).apply()
     }
 
     companion object {

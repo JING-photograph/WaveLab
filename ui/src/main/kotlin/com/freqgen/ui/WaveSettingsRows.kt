@@ -86,16 +86,18 @@ fun WaveNavigationRow(
     label: String,
     value: String = "",
     supportingContent: (@Composable () -> Unit)? = null,
+    enabled: Boolean = true,
+    showChevron: Boolean = true,
     onClick: () -> Unit,
 ) {
-    Surface(onClick = onClick, color = MaterialTheme.colorScheme.surface) {
+    Surface(onClick = onClick, enabled = enabled, color = MaterialTheme.colorScheme.surface) {
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(label, fontWeight = FontWeight.SemiBold)
                 supportingContent?.invoke()
             }
             if (value.isNotEmpty()) Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(" ›", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (showChevron) Text(" ›", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
