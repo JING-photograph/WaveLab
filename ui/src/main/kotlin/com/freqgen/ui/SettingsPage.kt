@@ -1,19 +1,24 @@
 package com.freqgen.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -23,40 +28,24 @@ fun SettingsPage(
     onBack: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val colors = MaterialTheme.colorScheme
-    val backdrop = colors.surfaceContainerLow
-    val density = LocalDensity.current
-    var headerHeight by remember { mutableStateOf(56.dp) }
+    val backdrop = MaterialTheme.colorScheme.surfaceContainerLow
+    var headerHeight by remember { mutableStateOf(72.dp) }
     Scaffold(containerColor = backdrop, contentWindowInsets = WindowInsets.safeDrawing) { padding ->
         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
             Column(
                 Modifier.widthIn(max = layout.singleColumnMaxWidth).fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = layout.horizontalPadding)
-                    .padding(top = headerHeight + 16.dp),
+                    .padding(top = headerHeight)
+                    .padding(bottom = 24.dp),
                 content = content,
             )
-            Column(Modifier.fillMaxWidth()) {
-                Box(
-                    Modifier.fillMaxWidth().background(backdrop)
-                        .onSizeChanged { headerHeight = with(density) { it.height.toDp() } },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Row(
-                        Modifier.widthIn(max = layout.singleColumnMaxWidth).fillMaxWidth()
-                            .padding(horizontal = layout.horizontalPadding).padding(top = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RoundPageButton("返回", onBack) { BackArrowGlyph() }
-                        Spacer(Modifier.width(12.dp))
-                        Text(title, Modifier.weight(1f), color = colors.onBackground,
-                            style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-                    }
-                }
-                Spacer(Modifier.fillMaxWidth().height(16.dp).background(
-                    Brush.verticalGradient(listOf(backdrop, backdrop.copy(alpha = 0f)))
-                ))
-            }
+            GradientHeader(
+                title = title,
+                layout = layout,
+                onHeightChanged = { headerHeight = it },
+                navigation = { RoundPageButton("返回", onBack) { BackArrowGlyph() } },
+            )
         }
     }
 }

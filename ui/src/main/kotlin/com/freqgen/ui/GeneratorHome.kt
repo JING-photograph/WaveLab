@@ -54,6 +54,7 @@ fun GeneratorHome(
     var choosingWaveform by remember { mutableStateOf(false) }
     var choosingRoute by remember { mutableStateOf(false) }
     var showingAdvanced by remember { mutableStateOf(false) }
+    var headerHeight by remember { mutableStateOf(72.dp) }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         contentWindowInsets = WindowInsets.safeDrawing,
@@ -77,16 +78,7 @@ fun GeneratorHome(
                 Modifier.fillMaxSize().padding(horizontal = if (maxWidth < 360.dp) 12.dp else layout.horizontalPadding),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    Modifier.widthIn(max = if (twoPane) 1100.dp else layout.singleColumnMaxWidth).fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("信号发生器", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.SemiBold)
-                    RoundPageButton("设置", onSettings) { SettingsGearGlyph() }
-                }
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(headerHeight))
                 val configuration: @Composable () -> Unit = {
                     Surface(modifier = Modifier.softCardShadow(), shape = GeneratorCardShape,
                         color = MaterialTheme.colorScheme.surface, border = darkCardBorder()) {
@@ -157,6 +149,13 @@ fun GeneratorHome(
                     .widthIn(max = layout.controlMaxWidth)
                     .onSizeChanged { buttonHeight = with(density) { it.height.toDp() } },
             )
+            GradientHeader(
+                title = "信号发生器",
+                layout = layout,
+                onHeightChanged = { headerHeight = it },
+                maxWidth = if (twoPane) 1100.dp else layout.singleColumnMaxWidth,
+                actions = { RoundPageButton("设置", onSettings) { SettingsGearGlyph() } },
+            )
         }
     }
     if (choosingWaveform || choosingRoute || showingAdvanced) {
@@ -176,59 +175,64 @@ fun GeneratorHome(
             choosingRoute = false
             showingAdvanced = false
         }
+        var sheetHeaderHeight by remember { mutableStateOf(72.dp) }
         ModalBottomSheet(
             onDismissRequest = dismiss,
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
-            containerColor = MaterialTheme.colorScheme.surface,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                    FilledTonalIconButton(
-                        onClick = dismiss,
-                        shape = CircleShape,
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = generatorControlFill(),
-                            contentColor = MaterialTheme.colorScheme.onSurface,
-                        ),
-                        modifier = Modifier.size(48.dp).semantics { contentDescription = "关闭" },
-                    ) {
-                        val color = LocalContentColor.current
-                        Canvas(Modifier.size(18.dp)) {
-                            val margin = 3.dp.toPx()
-                            val stroke = 2.dp.toPx()
-                            drawLine(color, Offset(margin, margin), Offset(size.width - margin, size.height - margin),
-                                stroke, StrokeCap.Round)
-                            drawLine(color, Offset(size.width - margin, margin), Offset(margin, size.height - margin),
-                                stroke, StrokeCap.Round)
-                        }
-                    }
-                }
-                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
-                    .then(if (choices.isNotEmpty()) Modifier.selectableGroup() else Modifier)) {
+            Box(Modifier.fillMaxWidth()) {
+                Column(
+                    Modifier.fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = layout.horizontalPadding)
+                        .padding(top = sheetHeaderHeight)
+                        .padding(bottom = 20.dp)
+                        .then(if (choices.isNotEmpty()) Modifier.selectableGroup() else Modifier)
+                ) {
                     if (choices.isNotEmpty()) {
-                        choices.forEachIndexed { index, name ->
-                            val selected = name == selectedValue
-                            Row(
-                                Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                                    .selectable(selected, role = Role.RadioButton, onClick = {
-                                        if (choosingWaveform) onWaveform(index) else onRoute(index)
-                                        dismiss()
-                                    }),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(name, Modifier.weight(1f))
-                                RadioButton(selected, onClick = null)
+                        GeneratorCard(verticalPadding = 4.dp) {
+                            choices.forEachIndexed { index, name ->
+                                val selected = name == selectedValue
+                                Row(
+                                    Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                                        .selectable(selected, role = Role.RadioButton, onClick = {
+                                            if (choosingWaveform) onWaveform(index) else onRoute(index)
+                                            dismiss()
+                                        }),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(name, Modifier.weight(1f))
+                                    RadioButton(selected, onClick = null)
+                                }
+                                if (index != choices.lastIndex) HorizontalDivider()
                             }
-                            if (index != choices.lastIndex) HorizontalDivider()
                         }
                     } else {
-                        advanced()
+                        GeneratorCard(verticalPadding = 12.dp) {
+                            advanced()
+                        }
                     }
                 }
-                Spacer(Modifier.height(if (choices.isEmpty()) 16.dp else 8.dp))
-                OutputButton(active, canToggle, onToggle)
+                GradientHeader(
+                    title = title,
+                    layout = layout,
+                    onHeightChanged = { sheetHeaderHeight = it },
+                    navigation = {
+                        RoundPageButton("关闭", dismiss) {
+                            val color = LocalContentColor.current
+                            Canvas(Modifier.size(18.dp)) {
+                                val margin = 3.dp.toPx()
+                                val stroke = 2.dp.toPx()
+                                drawLine(color, Offset(margin, margin), Offset(size.width - margin, size.height - margin),
+                                    stroke, StrokeCap.Round)
+                                drawLine(color, Offset(size.width - margin, margin), Offset(margin, size.height - margin),
+                                    stroke, StrokeCap.Round)
+                            }
+                        }
+                    },
+                )
             }
         }
     }
