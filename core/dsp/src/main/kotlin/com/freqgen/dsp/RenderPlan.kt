@@ -85,11 +85,17 @@ data class RenderPlan(
     fun switch(target: Route, useRight: Boolean = false): RenderPlan {
         if (route == target) return this
         if (target == Route.INDEPENDENT) {
-            val baseRight = linkedFromRight ?: return independent()
-            return RenderPlan(
+            val baseRight = linkedFromRight
+            val base = if (baseRight == null) independent() else RenderPlan(
                 left = if (baseRight) right else left,
                 right = if (baseRight) left else right,
                 route = target, rate = rate, offset = offset
+            )
+            // The mute control was removed; a channel parked while in LEFT/RIGHT
+            // (or restored from an old plan) must not leave a dead channel here.
+            return base.copy(
+                left = base.left.copy(muted = false),
+                right = base.right.copy(muted = false),
             )
         }
         if (route != Route.INDEPENDENT) return copy(route = target)

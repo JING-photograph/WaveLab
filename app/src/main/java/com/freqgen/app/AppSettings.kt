@@ -39,9 +39,11 @@ class AppSettings(context: Context) {
                     prefs.getFloat(AppPrefs.KEY_LEVEL_DB, -24f).toDouble()))
             } else {
                 val data = JSONObject(json)
-                RenderPlan(decode(data.getJSONObject("left")), decode(data.getJSONObject("right")),
+                val plan = RenderPlan(decode(data.getJSONObject("left")), decode(data.getJSONObject("right")),
                     Route.valueOf(data.getString("route")), data.getDouble("offset"), data.getInt("rate"),
                     if (data.has("baseRight")) data.getBoolean("baseRight") else null)
+                // Older builds persisted the removed mute toggle; never restore a dead channel.
+                plan.copy(left = plan.left.copy(muted = false), right = plan.right.copy(muted = false))
             }
         } catch (_: Exception) {
             RenderPlan()
