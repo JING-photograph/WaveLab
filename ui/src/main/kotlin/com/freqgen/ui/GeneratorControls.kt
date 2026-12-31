@@ -21,6 +21,45 @@ internal val waveNames = listOf("正弦波", "白噪声", "方波", "三角波",
 internal val routeNames = listOf("双路联动", "仅左声道", "仅右声道", "左右反相", "相位差", "独立输出")
 
 @Composable
+fun ParameterChoice(
+    title: String,
+    value: String,
+    options: List<String>,
+    enabled: Boolean = true,
+    onSelect: (Int) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
+    Box(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                .clickable(enabled = enabled, role = Role.Button) { expanded = true },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                title,
+                Modifier.weight(1f),
+                fontWeight = FontWeight.Medium,
+                color = if (enabled) colors.onSurface else colors.onSurfaceVariant,
+            )
+            Text(
+                "$value ▾",
+                fontFamily = FontFamily.Monospace,
+                color = if (enabled) colors.primary else colors.onSurfaceVariant,
+            )
+        }
+        DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
+            options.forEachIndexed { i, name ->
+                DropdownMenuItem(text = { Text(name) }, onClick = {
+                    expanded = false
+                    onSelect(i)
+                })
+            }
+        }
+    }
+}
+
+@Composable
 fun Choice(label: String, options: List<String>, onSelect: (Int) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {

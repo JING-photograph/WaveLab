@@ -11,8 +11,8 @@ import com.freqgen.audio.Stage
 import com.freqgen.dsp.*
 import com.freqgen.ui.AppLayout
 import com.freqgen.ui.GeneratorHome
-import com.freqgen.ui.Choice
 import com.freqgen.ui.FrequencySection
+import com.freqgen.ui.ParameterChoice
 import com.freqgen.ui.ParameterSlider
 import kotlin.math.round
 import kotlin.math.roundToInt
@@ -143,7 +143,11 @@ private fun SignalControls(
         }
     }
     if (channel.wave == Wave.SAW) {
-        Choice(if (channel.falling) "下降" else "上升", listOf("上升", "下降")) {
+        ParameterChoice(
+            title = "方向",
+            value = if (channel.falling) "下降" else "上升",
+            options = listOf("上升", "下降"),
+        ) {
             update(channel.copy(falling = it == 1), false)
         }
     }
@@ -157,21 +161,23 @@ private fun SignalControls(
             configure(plan.copy(offset = round(it)), false)
         }
     }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        if (stage == Stage.IDLE || stage == Stage.FAILED) {
-            Choice("${plan.rate} Hz", listOf("44100 Hz", "48000 Hz")) {
-                val rate = if (it == 0) 44100 else 48000
-                configure(plan.copy(rate = rate, left = plan.left.safeDuty(rate),
-                    right = plan.right.safeDuty(rate)), false)
-            }
-        }
-        TextButton({ update(channel.copy(muted = !channel.muted), false) }) {
-            Text(if (channel.muted) "取消静音" else "静音")
-        }
-        if (plan.route == Route.INDEPENDENT) {
-            TextButton({ update(channel.copy(inverted = !channel.inverted), false) }) {
-                Text(if (channel.inverted) "恢复极性" else "反相")
-            }
+    ParameterChoice(
+        title = "采样率",
+        value = "${plan.rate} Hz",
+        options = listOf("44100 Hz", "48000 Hz"),
+        enabled = stage == Stage.IDLE || stage == Stage.FAILED,
+    ) {
+        val rate = if (it == 0) 44100 else 48000
+        configure(plan.copy(rate = rate, left = plan.left.safeDuty(rate),
+            right = plan.right.safeDuty(rate)), false)
+    }
+    if (plan.route == Route.INDEPENDENT) {
+        ParameterChoice(
+            title = "极性",
+            value = if (channel.inverted) "反相" else "正常",
+            options = listOf("正常", "反相"),
+        ) {
+            update(channel.copy(inverted = it == 1), false)
         }
     }
 }
