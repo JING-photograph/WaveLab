@@ -100,7 +100,13 @@ fun GeneratorHome(
                 val signalCard: @Composable (Dp) -> Unit = { waveHeight ->
                     GeneratorCard(verticalPadding = 16.dp, spacing = 8.dp) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            FilledTonalButton(onClick = { choosingWaveform = true }) {
+                            FilledTonalButton(
+                                onClick = { choosingWaveform = true },
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = generatorControlFill(),
+                                    contentColor = MaterialTheme.colorScheme.onSurface,
+                                ),
+                            ) {
                                 SineGlyph()
                                 Spacer(Modifier.width(8.dp))
                                 Text("$waveformLabel  ›", fontWeight = FontWeight.Medium)

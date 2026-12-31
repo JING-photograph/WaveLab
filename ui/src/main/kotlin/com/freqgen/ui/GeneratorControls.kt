@@ -9,6 +9,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
@@ -49,7 +50,7 @@ fun FrequencySection(
             .heightIn(min = 48.dp).wrapContentHeight(),
             fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium,
             style = MaterialTheme.typography.headlineLarge)
-        Slider(position, onSlide)
+        Slider(position, onSlide, colors = generatorSliderColors())
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val rows = if (maxWidth < 286.dp || LocalDensity.current.fontScale > 1.2f) 2 else 1
             val columns = (presets.size + rows - 1) / rows
@@ -80,5 +81,17 @@ fun ParameterSlider(
         Text(title, Modifier.weight(1f), fontWeight = FontWeight.Medium)
         Text(label, fontFamily = FontFamily.Monospace)
     }
-    Slider(value.toFloat(), { change(it.toDouble()) }, valueRange = range)
+    Slider(value.toFloat(), { change(it.toDouble()) }, valueRange = range,
+        colors = generatorSliderColors())
 }
+
+@Composable
+internal fun generatorControlFill() = with(MaterialTheme.colorScheme) {
+    if (surface.luminance() < 0.5f) surfaceContainerHigh else surfaceContainer
+}
+
+@Composable
+private fun generatorSliderColors() = SliderDefaults.colors(
+    inactiveTrackColor = generatorControlFill(),
+    inactiveTickColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+)
