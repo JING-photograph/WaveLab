@@ -114,6 +114,7 @@ internal fun FreqGenApp() {
     var backgroundPlay by remember { mutableStateOf(settings.backgroundPlay) }
     var rememberParams by remember { mutableStateOf(settings.rememberParams) }
     var waveformWindowMs by remember { mutableStateOf(settings.waveformWindowMs) }
+    var spectrumLogarithmic by remember { mutableStateOf(settings.spectrumLogarithmic) }
     var screen by rememberSaveable { mutableStateOf(AppScreen.Main) }
     var recordingPath by rememberSaveable { mutableStateOf<String?>(null) }
     var recordingTitle by rememberSaveable { mutableStateOf<String?>(null) }
@@ -231,6 +232,11 @@ internal fun FreqGenApp() {
                             waveformWindowMs = milliseconds
                             settings.waveformWindowMs = milliseconds
                         },
+                        spectrumLogarithmic = spectrumLogarithmic,
+                        onSpectrumLogChange = { logarithmic ->
+                            spectrumLogarithmic = logarithmic
+                            settings.spectrumLogarithmic = logarithmic
+                        },
                         theme = themeMode,
                         onThemeChange = { mode ->
                             themeMode = mode
@@ -248,6 +254,7 @@ internal fun FreqGenApp() {
                         layout = layout,
                         onOpenRecordings = { screen = AppScreen.Recordings },
                         waveformWindowMs = waveformWindowMs,
+                        spectrumLogarithmic = spectrumLogarithmic,
                         actions = outputAction,
                     )
                     AppScreen.Recordings -> RecordingsScreen(
@@ -266,6 +273,7 @@ internal fun FreqGenApp() {
                             title = recordingTitle ?: java.io.File(path).nameWithoutExtension,
                             onBack = { screen = AppScreen.Recordings },
                             waveformWindowMs = waveformWindowMs,
+                            spectrumLogarithmic = spectrumLogarithmic,
                         )
                     }
                 }

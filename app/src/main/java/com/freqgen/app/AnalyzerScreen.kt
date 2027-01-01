@@ -65,6 +65,7 @@ internal fun AnalyzerScreen(
     layout: AppLayout,
     onOpenRecordings: () -> Unit,
     waveformWindowMs: Int,
+    spectrumLogarithmic: Boolean = true,
     actions: @Composable RowScope.() -> Unit,
 ) {
     val context = LocalContext.current
@@ -146,6 +147,7 @@ internal fun AnalyzerScreen(
             frame = frame,
             status = status,
             waveformTitle = "输入波形 · ${waveformWindowLabel(waveformWindowMs)}",
+            spectrumLogarithmic = spectrumLogarithmic,
         ) {
             WavePrimaryAction(
                 label = when {
@@ -180,6 +182,7 @@ internal fun BoxWithConstraintsScope.AnalyzerPanels(
     frame: InputFrame?,
     status: String,
     waveformTitle: String,
+    spectrumLogarithmic: Boolean = true,
     waveformControls: (@Composable ColumnScope.() -> Unit)? = null,
     footer: @Composable ColumnScope.() -> Unit,
 ) {
@@ -219,8 +222,13 @@ internal fun BoxWithConstraintsScope.AnalyzerPanels(
         WaveCard(verticalPadding = cardPadding, spacing = 4.dp) {
             Text("频谱 · 峰值 ${frame?.peakHz?.roundToInt()?.let { "$it Hz" } ?: "—"}", fontWeight = FontWeight.SemiBold)
             Column(Modifier.weight(1f).fillMaxWidth().wavePlotSurface().padding(8.dp)) {
-                SpectrumTrace(frame?.spectrum, frame?.config?.binHz ?: 0f, Modifier.weight(1f))
-                SpectrumFrequencyAxis()
+                SpectrumTrace(
+                    frame?.spectrum,
+                    frame?.config?.binHz ?: 0f,
+                    spectrumLogarithmic,
+                    Modifier.weight(1f),
+                )
+                SpectrumFrequencyAxis(spectrumLogarithmic)
             }
         }
     }

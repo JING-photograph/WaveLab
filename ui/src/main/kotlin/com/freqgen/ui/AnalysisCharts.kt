@@ -44,24 +44,43 @@ fun WaveformTrace(envelope: WaveformEnvelope?, modifier: Modifier = Modifier) {
     }
 }
 
-/** Linear FFT bins in dBFS, displayed on a logarithmic frequency axis. */
+/** Linear FFT bins in dBFS, displayed on a logarithmic or linear frequency axis. */
 @Composable
-fun SpectrumTrace(levels: FloatArray?, binHz: Float, modifier: Modifier = Modifier) {
-    Trace(levels, true, binHz, modifier)
+fun SpectrumTrace(
+    levels: FloatArray?,
+    binHz: Float,
+    logarithmic: Boolean = true,
+    modifier: Modifier = Modifier,
+) {
+    Trace(levels, binHz, logarithmic, modifier)
 }
 
 private const val spectrumMinHz = 20f
 private const val spectrumMaxHz = 20_000f
-private val spectrumTicks = listOf(20f to "20 Hz", 1000f to "1 kHz", 20_000f to "20 kHz")
+private val spectrumLogTicks = listOf(20f to "20", 1000f to "1k", 20_000f to "20k")
+private val spectrumLinearTicks = listOf(
+    0f to "0",
+    5000f to "5k",
+    10_000f to "10k",
+    15_000f to "15k",
+    20_000f to "20k",
+)
 
-private fun spectrumPosition(hz: Float): Float =
-    ln(hz / spectrumMinHz) / ln(spectrumMaxHz / spectrumMinHz)
+private fun spectrumTicks(logarithmic: Boolean) = if (logarithmic) spectrumLogTicks else spectrumLinearTicks
+
+private fun spectrumPosition(hz: Float, logarithmic: Boolean): Float =
+    if (logarithmic) {
+        ln(hz / spectrumMinHz) / ln(spectrumMaxHz / spectrumMinHz)
+    } else {
+        hz / spectrumMaxHz
+    }
 
 @Composable
-fun SpectrumFrequencyAxis() {
+fun SpectrumFrequencyAxis(logarithmic: Boolean = true) {
+    val ticks = spectrumTicks(logarithmic)
     Layout(
         content = {
-            spectrumTicks.forEach { (_, label) ->
+            ticks.forEach { (_, label) ->
                 Text(label, style = MaterialTheme.typography.bodySmall, maxLines = 1)
             }
         },
@@ -72,7 +91,7 @@ fun SpectrumFrequencyAxis() {
         val height = labels.maxOf { it.height }.coerceIn(constraints.minHeight, constraints.maxHeight)
         layout(width, height) {
             labels.forEachIndexed { index, label ->
-                val tick = (spectrumPosition(spectrumTicks[index].first) * width).roundToInt()
+                val tick = (spectrumPosition(ticks[index].first, logarithmic) * width).roundToInt()
                 val left = (tick - label.width / 2).coerceIn(0, width - label.width)
                 label.place(left, 0)
             }
@@ -81,22 +100,24 @@ fun SpectrumFrequencyAxis() {
 }
 
 @Composable
-private fun Trace(values: FloatArray?, spectrum: Boolean, binHz: Float, modifier: Modifier) {
+private fun Trace(values: FloatArray?, binHz: Float, logarithmic: Boolean, modifier: Modifier) {
     val tint = MaterialTheme.colorScheme.primary
     val grid = MaterialTheme.colorScheme.outlineVariant
+    val ticks = spectrumTicks(logarithmic)
+    val minHz = if (logarithmic) spectrumMinHz else 0f
     Canvas(modifier.fillMaxWidth()) {
-        val baseline = if (spectrum) size.height else size.height / 2
+        val baseline = size.height
         drawLine(grid, Offset(0f, baseline), Offset(size.width, baseline))
-        if (spectrum) {
-            val x = spectrumPosition(1000f) * size.width
-            drawLine(grid, Offset(x, 0f), Offset(x, baseline))
+        ticks.forEach { (hz, _) ->
+            val x = spectrumPosition(hz, logarithmic) * size.width
+            if (x > 0f && x < size.width) drawLine(grid, Offset(x, 0f), Offset(x, baseline))
         }
         if (values == null || values.size < 2) return@Canvas
         var previous: Offset? = null
         for (index in values.indices) {
             val frequency = index * binHz
-            if (frequency !in spectrumMinHz..spectrumMaxHz) continue
-            val x = spectrumPosition(frequency)
+            if (frequency < minHz || frequency > spectrumMaxHz) continue
+            val x = spectrumPosition(frequency, logarithmic)
             val y = -values[index].coerceIn(-100f, 0f) / 100f
             val point = Offset(x * size.width, y * size.height)
             previous?.let { drawLine(tint, it, point, strokeWidth = 1.5.dp.toPx()) }

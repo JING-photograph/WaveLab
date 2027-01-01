@@ -59,6 +59,8 @@ fun SettingsScreen(
     onBackgroundPlayChange: (Boolean) -> Unit,
     waveformWindowMs: Int,
     onWaveformWindowChange: (Int) -> Unit,
+    spectrumLogarithmic: Boolean,
+    onSpectrumLogChange: (Boolean) -> Unit,
     theme: Int,
     onThemeChange: (Int) -> Unit,
     onOpenLicenses: () -> Unit,
@@ -67,6 +69,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     val cs = MaterialTheme.colorScheme
     var showWaveformWindow by remember { mutableStateOf(false) }
+    var showSpectrumAxis by remember { mutableStateOf(false) }
 
     fun openUrl(url: String) {
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
@@ -145,6 +148,12 @@ fun SettingsScreen(
                 label = "波形时长",
                 value = waveformWindowLabel(waveformWindowMs),
                 onClick = { showWaveformWindow = true },
+            )
+            WaveDivider()
+            WaveNavigationRow(
+                label = "频谱横轴",
+                value = if (spectrumLogarithmic) "对数" else "线性",
+                onClick = { showSpectrumAxis = true },
             )
         }
 
@@ -249,6 +258,19 @@ fun SettingsScreen(
                 showWaveformWindow = false
             },
             onDismiss = { showWaveformWindow = false },
+        )
+    }
+
+    if (showSpectrumAxis) {
+        ChoiceSheet(
+            title = "频谱横轴",
+            options = listOf("对数", "线性"),
+            selectedIndex = if (spectrumLogarithmic) 0 else 1,
+            onSelect = { index ->
+                onSpectrumLogChange(index == 0)
+                showSpectrumAxis = false
+            },
+            onDismiss = { showSpectrumAxis = false },
         )
     }
 

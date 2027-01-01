@@ -29,6 +29,7 @@ internal fun RecordingPlaybackScreen(
     title: String,
     onBack: () -> Unit,
     waveformWindowMs: Int = WAVEFORM_WINDOW_MS,
+    spectrumLogarithmic: Boolean = true,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -72,6 +73,7 @@ internal fun RecordingPlaybackScreen(
             frame,
             status,
             waveformTitle = "录音波形 · ${waveformWindowLabel(waveformWindowMs)}",
+            spectrumLogarithmic = spectrumLogarithmic,
             waveformControls = {
                 Text(
                     "${previewTime(seekPosition?.toInt() ?: position)} / ${previewTime(duration)}",

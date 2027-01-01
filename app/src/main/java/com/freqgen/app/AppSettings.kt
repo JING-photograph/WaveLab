@@ -36,6 +36,10 @@ class AppSettings(context: Context) {
             .putInt(AppPrefs.KEY_WAVEFORM_WINDOW, value.coerceIn(WAVEFORM_WINDOW_RANGE))
             .apply()
 
+    var spectrumLogarithmic: Boolean
+        get() = prefs.getBoolean(AppPrefs.KEY_SPECTRUM_LOG, true)
+        set(value) = prefs.edit().putBoolean(AppPrefs.KEY_SPECTRUM_LOG, value).apply()
+
     fun restoredPlan(): RenderPlan {
         if (!rememberParams) return RenderPlan()
         return try {
