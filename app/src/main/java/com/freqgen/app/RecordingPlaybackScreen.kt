@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -37,6 +36,7 @@ import com.freqgen.ui.BackArrowGlyph
 import com.freqgen.ui.WaveIconButton
 import com.freqgen.ui.WavePage
 import com.freqgen.ui.WavePrimaryAction
+import com.freqgen.ui.WaveSlider
 import java.io.File
 import java.io.IOException
 import java.util.Locale
@@ -175,7 +175,7 @@ internal fun RecordingPlaybackScreen(layout: AppLayout, file: File, title: Strin
                     "${previewTime(seekPosition?.toInt() ?: position)} / ${previewTime(duration)}",
                     style = MaterialTheme.typography.bodySmall,
                 )
-                Slider(
+                WaveSlider(
                     value = (seekPosition ?: position.toFloat()).coerceIn(0f, duration.coerceAtLeast(1).toFloat()),
                     valueRange = 0f..duration.coerceAtLeast(1).toFloat(),
                     enabled = player != null && duration > 0,

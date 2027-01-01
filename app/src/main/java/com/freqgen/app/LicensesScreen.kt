@@ -62,6 +62,7 @@ internal fun LicensesScreen(
             text = "开源组件均以 Apache License 2.0 授权",
             color = cs.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Bold,
         )
         Spacer(Modifier.height(8.dp))
         WaveCardSurface(Modifier.fillMaxWidth()) {

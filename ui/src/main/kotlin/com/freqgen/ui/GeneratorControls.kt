@@ -55,7 +55,7 @@ fun FrequencySection(
             .heightIn(min = 48.dp).wrapContentHeight(),
             fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Normal,
             style = MaterialTheme.typography.headlineLarge)
-        Slider(position, onSlide, colors = generatorSliderColors())
+        WaveSlider(position, onSlide)
         WavePresetButtons(presets, onPreset)
     }
 }
@@ -69,8 +69,7 @@ fun ParameterSlider(
         Text(title, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
         Text(label, fontFamily = FontFamily.Monospace)
     }
-    Slider(value.toFloat(), { change(it.toDouble()) }, valueRange = range,
-        colors = generatorSliderColors())
+    WaveSlider(value.toFloat(), { change(it.toDouble()) }, valueRange = range)
 }
 
 @Composable
@@ -79,7 +78,27 @@ fun generatorControlFill() = with(MaterialTheme.colorScheme) {
 }
 
 @Composable
-private fun generatorSliderColors() = SliderDefaults.colors(
-    inactiveTrackColor = generatorControlFill(),
-    inactiveTickColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-)
+fun WaveSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+    enabled: Boolean = true,
+    onValueChangeFinished: (() -> Unit)? = null,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Slider(
+        value = value,
+        onValueChange = onValueChange,
+        valueRange = valueRange,
+        enabled = enabled,
+        onValueChangeFinished = onValueChangeFinished,
+        colors = SliderDefaults.colors(
+            thumbColor = scheme.onSurface,
+            activeTrackColor = scheme.outline,
+            inactiveTrackColor = generatorControlFill(),
+            disabledThumbColor = scheme.outline,
+            disabledActiveTrackColor = scheme.outlineVariant,
+            disabledInactiveTrackColor = generatorControlFill(),
+        ),
+    )
+}
