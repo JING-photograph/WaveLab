@@ -108,7 +108,6 @@ internal fun MainScreen(
                     onPreset = { frequency(presets[it], false) },
                     onOpenDialog = { frequencyOpen = true },
                 )
-                WaveDivider(4.dp)
             } else if (wave == Wave.SWEEP) {
                 val sweep = channel.sweep
                 WaveNavigationRow(
@@ -126,6 +125,7 @@ internal fun MainScreen(
                     onClick = { sweepOpen = true },
                 )
             }
+            if (!channel.noise) WaveDivider(4.dp)
             ParameterSlider("输出电平", channel.db, -90f..0f, formatDb(channel.db)) {
                 update(channel.copy(db = round(it * 10) / 10))
             }

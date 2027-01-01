@@ -240,6 +240,27 @@ fun PlayGlyph(modifier: Modifier = Modifier) {
 }
 
 @Composable
+fun StopOutputGlyph(modifier: Modifier = Modifier) {
+    val color = LocalContentColor.current
+    Canvas(modifier.size(24.dp)) {
+        val unit = size.minDimension / 24f
+        val speaker = Path().apply {
+            moveTo(2 * unit, 9 * unit)
+            lineTo(6 * unit, 9 * unit)
+            lineTo(12 * unit, 4 * unit)
+            lineTo(12 * unit, 20 * unit)
+            lineTo(6 * unit, 15 * unit)
+            lineTo(2 * unit, 15 * unit)
+            close()
+        }
+        drawPath(speaker, color)
+        val stroke = 2 * unit
+        drawLine(color, Offset(16 * unit, 9 * unit), Offset(22 * unit, 15 * unit), stroke, StrokeCap.Round)
+        drawLine(color, Offset(16 * unit, 15 * unit), Offset(22 * unit, 9 * unit), stroke, StrokeCap.Round)
+    }
+}
+
+@Composable
 fun RecordGlyph(recording: Boolean, modifier: Modifier = Modifier) {
     val color = LocalContentColor.current
     Canvas(modifier.size(20.dp)) {

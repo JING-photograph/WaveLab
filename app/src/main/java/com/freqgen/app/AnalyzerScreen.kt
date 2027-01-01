@@ -42,7 +42,7 @@ import com.freqgen.ui.HistoryGlyph
 import com.freqgen.ui.RecordGlyph
 import com.freqgen.ui.WaveIconButton
 import com.freqgen.ui.WavePage
-import com.freqgen.ui.WaveTextButton
+import com.freqgen.ui.StopOutputGlyph
 import com.freqgen.ui.wavePlotSurface
 import kotlin.math.roundToInt
 
@@ -54,9 +54,11 @@ internal fun RemoteOutputAction(session: Session, stop: () -> Unit) {
         Stage.STOPPING -> if (session.pending) "取消重启" else "正在停止输出"
         Stage.IDLE, Stage.FAILED -> return
     }
-    WaveTextButton(onClick = stop, enabled = !session.locked && (session.stage != Stage.STOPPING || session.pending)) {
-        Text(label)
-    }
+    WaveIconButton(
+        label = label,
+        onClick = stop,
+        enabled = !session.locked && (session.stage != Stage.STOPPING || session.pending),
+    ) { StopOutputGlyph() }
 }
 
 @Composable
@@ -109,16 +111,18 @@ internal fun AnalyzerScreen(
     }
     val canStart = stage == CaptureStage.Idle && !requesting
     WavePage("音频分析仪", layout, actions = {
-        actions()
-        if (running) {
-            WaveIconButton(
-                label = if (recording) "停止录制" else "开始录制",
-                enabled = ready,
-                onClick = capture::toggleRecording,
-            ) { RecordGlyph(recording, Modifier.size(24.dp)) }
-        } else {
-            WaveIconButton("录音列表", onOpenRecordings, enabled = canStart) {
-                HistoryGlyph(Modifier.size(24.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            actions()
+            if (running) {
+                WaveIconButton(
+                    label = if (recording) "停止录制" else "开始录制",
+                    enabled = ready,
+                    onClick = capture::toggleRecording,
+                ) { RecordGlyph(recording, Modifier.size(24.dp)) }
+            } else {
+                WaveIconButton("录音列表", onOpenRecordings, enabled = canStart) {
+                    HistoryGlyph(Modifier.size(24.dp))
+                }
             }
         }
     }) { headerHeight ->

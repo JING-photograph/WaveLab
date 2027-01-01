@@ -2,20 +2,22 @@
 
 在 Android 手机上生成双声道测试信号，用麦克风实时观察波形、频谱和电平，也可以录下声音，拖动进度条回看某一时刻的分析结果。
 
-[下载最新版 APK](https://github.com/JING-photograph/WaveLab/releases/latest) · [v0.10.0 更新说明](https://github.com/JING-photograph/WaveLab/releases/tag/v0.10.0) · [音频架构](docs/AUDIO-ARCHITECTURE.md)
+[下载最新版 APK](https://github.com/JING-photograph/WaveLab/releases/latest) · [v0.10.1 更新说明](https://github.com/JING-photograph/WaveLab/releases/tag/v0.10.1) · [音频架构](docs/AUDIO-ARCHITECTURE.md)
 
-| 信号发生器 | 实时分析与录音 | 回放与定位 |
-| :---: | :---: | :---: |
-| <img src="docs/screenshots/generator.png" width="270" alt="发生器输出 1 kHz 双声道正弦波"> | <img src="docs/screenshots/analyzer.png" width="270" alt="麦克风采集期间的频谱、电平和波形"> | <img src="docs/screenshots/playback.png" width="270" alt="在录音波形卡片中拖动进度条定位"> |
+| 信号发生器 | 扫频参数 | 实时分析与录音 | 回放与定位 |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/generator.png" width="220" alt="双声道 1 kHz 正弦波"> | <img src="docs/screenshots/sweep.png" width="220" alt="扫频参数与输出电平之间的分隔线"> | <img src="docs/screenshots/analyzer.png" width="220" alt="分析仪右上角的停止输出和停止录制按钮"> | <img src="docs/screenshots/playback.png" width="220" alt="回放环境声并定位到录音中的某一时刻"> |
+
+前两张图展示发生器的数字波形。后两张图展示手机媒体音量为零时录制的环境声和回放结果。
 
 ## 试一次 1 kHz 测试
 
 1. 在「发生器」选择正弦波，点 **1 kHz**。先调低音量，再点「开始输出」。
 2. 切到「分析仪」，点「开始采集」并允许使用麦克风。上方显示电平和频谱，下方显示最近 40 ms 的波形。
-3. 点右上角的录音键开始录制，再点一次结束这一段。停止采集也会保存当前录音。点「停止输出」关闭测试音。
+3. 点右上角的录音键开始录制，再点一次结束这一段。停止采集也会保存当前录音。点分析仪右上角的**喇叭带叉号**按钮即可停止信号输出。
 4. 从右上角进入录音列表，选择刚才的录音并点播放。拖动波形下方的进度条，查看对应位置的频谱和电平。
 
-**为什么截图中输出 1 kHz，峰值却是 996 Hz？** 本次真机采集使用 48 kHz 采样率和 4096 点 FFT，相邻频点相距约 11.72 Hz。最接近 1 kHz 的频点是 996.09 Hz，界面取整显示为 996 Hz。这个读数不能直接用来判断输出频率误差。电平以 dBFS 表示，未经校准不能换算为声压级。
+**为什么 1 kHz 测试音的峰值可能显示为 996 Hz？** 当分析仪使用 48 kHz 采样率和 4096 点 FFT 时，相邻频点相距约 11.72 Hz。最接近 1 kHz 的频点是 996.09 Hz，界面取整显示为 996 Hz。这个读数不能直接用来判断输出频率误差。电平以 dBFS 表示，未经校准不能换算为声压级。
 
 ## 功能
 
