@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -39,7 +37,7 @@ import com.freqgen.ui.SettingsPage
 import com.freqgen.ui.SunGlyph
 import com.freqgen.ui.WaveButton
 import com.freqgen.ui.WaveCardSurface
-import com.freqgen.ui.WaveDialog
+import com.freqgen.ui.WaveActionSheet
 import com.freqgen.ui.WaveSectionTitle
 import com.freqgen.ui.WaveSwitchRow
 import com.freqgen.ui.WaveTextButton
@@ -203,7 +201,7 @@ fun SettingsScreen(
                 }
                 Spacer(Modifier.height(4.dp))
                 WaveTextButton(
-                    onClick = { openUrl("https://github.com/JING-photograph/freqgen") },
+                    onClick = { openUrl("https://github.com/${UpdateChecker.GITHUB_REPO}") },
                     contentPadding = PaddingValues(0.dp),
                 ) {
                     Text(
@@ -226,33 +224,20 @@ fun SettingsScreen(
     val notesInfo = result as? UpdateResult.Available
     if (UpdateManager.showNotes && notesInfo != null) {
         val info = notesInfo.info
-        WaveDialog(
+        WaveActionSheet(
             onDismissRequest = { UpdateManager.dismissNotes() },
-            title = { Text("发现新版本 ${info.latestVersion}") },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    val sizeText = if (info.apkSize > 0) {
-                        String.format(Locale.US, "安装包 %.1f MB", info.apkSize / 1048576.0)
-                    } else {
-                        "未找到 APK 附件"
-                    }
-                    Text(
-                        text = sizeText,
-                        color = cs.onSurfaceVariant,
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(info.body.ifBlank { "前往发布页查看更新内容。" })
-                }
-            },
-            confirmButton = {
-                WaveTextButton(onClick = {
-                    UpdateManager.startDownload(context, info)
-                }) { Text("下载并安装") }
-            },
-            dismissButton = {
-                WaveTextButton(onClick = { UpdateManager.dismissNotes() }) { Text("稍后") }
-            },
-        )
+            title = "发现新版本 ${info.latestVersion}",
+            confirmLabel = "下载并安装",
+            onConfirm = { UpdateManager.startDownload(context, info) },
+            dismissLabel = "稍后",
+        ) {
+            val sizeText = if (info.apkSize > 0) {
+                String.format(Locale.US, "安装包 %.1f MB", info.apkSize / 1048576.0)
+            } else {
+                "未找到 APK 附件"
+            }
+            Text(sizeText, color = cs.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+            Text(info.body.ifBlank { "前往发布页查看更新内容。" })
+        }
     }
 }

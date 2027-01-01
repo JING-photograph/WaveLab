@@ -58,6 +58,7 @@ fun WaveTonalButton(
     modifier: Modifier = Modifier,
     shape: Shape = AppShapes.button,
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
+    enabled: Boolean = true,
     content: @Composable RowScope.() -> Unit,
 ) {
     val colors = ButtonDefaults.filledTonalButtonColors(
@@ -66,7 +67,8 @@ fun WaveTonalButton(
     )
     FilledTonalButton(
         onClick = onClick,
-        modifier = modifier.waveSurfaceShadow(shape, colors.containerColor),
+        modifier = if (enabled) modifier.waveSurfaceShadow(shape, colors.containerColor) else modifier,
+        enabled = enabled,
         shape = shape,
         colors = colors,
         elevation = null,

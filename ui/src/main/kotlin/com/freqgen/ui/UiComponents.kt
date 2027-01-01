@@ -240,6 +240,77 @@ fun PlayGlyph(modifier: Modifier = Modifier) {
 }
 
 @Composable
+fun RecordGlyph(recording: Boolean, modifier: Modifier = Modifier) {
+    val color = LocalContentColor.current
+    Canvas(modifier.size(20.dp)) {
+        if (recording) {
+            val edge = size.minDimension * 0.20f
+            drawRect(color, topLeft = Offset(edge, edge), size = Size(size.width - edge * 2, size.height - edge * 2))
+        } else {
+            drawCircle(color, radius = size.minDimension * 0.33f)
+        }
+    }
+}
+
+@Composable
+fun EditGlyph(modifier: Modifier = Modifier) {
+    val color = LocalContentColor.current
+    Canvas(modifier.size(20.dp)) {
+        val s = size.minDimension
+        val pencil = Path().apply {
+            moveTo(s * .18f, s * .82f)
+            lineTo(s * .22f, s * .62f)
+            lineTo(s * .70f, s * .14f)
+            lineTo(s * .86f, s * .30f)
+            lineTo(s * .38f, s * .78f)
+            close()
+        }
+        drawPath(pencil, color, style = Stroke(1.7.dp.toPx(), join = StrokeJoin.Round))
+    }
+}
+
+@Composable
+fun ExportGlyph(modifier: Modifier = Modifier) {
+    val color = LocalContentColor.current
+    Canvas(modifier.size(20.dp)) {
+        val s = size.minDimension
+        val arrow = Path().apply {
+            moveTo(s * .29f, s * .47f)
+            lineTo(s * .50f, s * .68f)
+            lineTo(s * .71f, s * .47f)
+            moveTo(s * .50f, s * .68f)
+            lineTo(s * .50f, s * .12f)
+            moveTo(s * .14f, s * .65f)
+            lineTo(s * .14f, s * .86f)
+            lineTo(s * .86f, s * .86f)
+            lineTo(s * .86f, s * .65f)
+        }
+        drawPath(arrow, color, style = Stroke(1.7.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+@Composable
+fun DeleteGlyph(modifier: Modifier = Modifier) {
+    val color = LocalContentColor.current
+    Canvas(modifier.size(20.dp)) {
+        val s = size.minDimension
+        val bin = Path().apply {
+            moveTo(s * .16f, s * .27f)
+            lineTo(s * .84f, s * .27f)
+            moveTo(s * .38f, s * .27f)
+            lineTo(s * .38f, s * .13f)
+            lineTo(s * .62f, s * .13f)
+            lineTo(s * .62f, s * .27f)
+            moveTo(s * .27f, s * .27f)
+            lineTo(s * .31f, s * .86f)
+            lineTo(s * .69f, s * .86f)
+            lineTo(s * .73f, s * .27f)
+        }
+        drawPath(bin, color, style = Stroke(1.7.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+@Composable
 fun MoreGlyph(modifier: Modifier = Modifier) {
     val color = LocalContentColor.current
     Canvas(modifier.size(20.dp)) {

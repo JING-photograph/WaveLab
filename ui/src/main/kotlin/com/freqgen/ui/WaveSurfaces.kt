@@ -2,6 +2,9 @@
 
 package com.freqgen.ui
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -32,8 +35,11 @@ internal fun WaveBackdrop(color: Color, content: @Composable () -> Unit) {
 }
 
 @Composable
-fun WaveCardSurface(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val surface = MaterialTheme.colorScheme.surface
+fun WaveCardSurface(
+    modifier: Modifier = Modifier,
+    surface: Color = MaterialTheme.colorScheme.surface,
+    content: @Composable () -> Unit,
+) {
     Surface(
         modifier = modifier.waveSurfaceShadow(
             shape = AppShapes.card,
@@ -50,9 +56,19 @@ fun WaveCardSurface(modifier: Modifier = Modifier, content: @Composable () -> Un
 fun WaveCard(
     verticalPadding: Dp = 8.dp,
     spacing: Dp = 0.dp,
+    onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    WaveCardSurface {
+    val colors = MaterialTheme.colorScheme
+    val activation = if (onClick == null) null else remember { MutableInteractionSource() }
+    val pressed = activation?.collectIsPressedAsState()?.value == true
+    val modifier = if (onClick == null) Modifier else Modifier.clickable(
+        interactionSource = activation,
+        indication = null,
+        onClick = onClick,
+    )
+    val surface = if (pressed) lerp(colors.surface, colors.onSurface, 0.08f) else colors.surface
+    WaveCardSurface(modifier, surface) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = verticalPadding),
             verticalArrangement = Arrangement.spacedBy(spacing),
@@ -66,14 +82,16 @@ fun WaveIconButton(
     label: String,
     onClick: () -> Unit,
     enabled: Boolean = true,
+    tonal: Boolean = false,
     icon: @Composable () -> Unit,
 ) {
+    val containerColor = if (tonal) generatorControlFill() else MaterialTheme.colorScheme.surface
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.size(48.dp).waveSurfaceShadow(CircleShape, MaterialTheme.colorScheme.surface).semantics { contentDescription = label },
+        modifier = Modifier.size(48.dp).waveSurfaceShadow(CircleShape, containerColor).semantics { contentDescription = label },
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surface,
+        color = containerColor,
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Box(contentAlignment = Alignment.Center) { icon() }

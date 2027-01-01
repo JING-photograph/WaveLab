@@ -51,7 +51,7 @@ sealed interface UpdateResult {
  * and have a Release with an APK asset for the update check to succeed.
  */
 object UpdateChecker {
-    const val GITHUB_REPO = "JING-photograph/freqgen"
+    const val GITHUB_REPO = "JING-photograph/WaveLab"
 
     private val executor = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())

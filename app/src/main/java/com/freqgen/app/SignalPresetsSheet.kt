@@ -61,7 +61,7 @@ internal fun SignalPresetsSheet(
     LaunchedEffect(repository) { reload() }
 
     val current = managed
-    WaveSheet(
+    if (editing == null) WaveSheet(
         title = if (current == null) "信号预设" else "管理预设",
         onDismiss = {
             if (!busy) {
@@ -93,7 +93,7 @@ internal fun SignalPresetsSheet(
                 enabled = !busy && presets != null,
             ) { Text("保存当前配置") }
             if (!canLoad) Text("停止输出后可加载", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (editing == null) error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             if (presets == null && !busy) {
                 WaveTextButton({ scope.launch { reload() } }) { Text("重试") }
             }
@@ -126,53 +126,47 @@ internal fun SignalPresetsSheet(
     editing?.let { edit ->
         val deleting = edit is PresetEdit.Delete
         val close = { if (!busy) { editing = null; error = null } }
-        WaveDialog(
+        WaveActionSheet(
             onDismissRequest = close,
-            title = {
-                Text(when (edit) {
-                    is PresetEdit.Create -> "保存预设"
-                    is PresetEdit.Rename -> "重命名预设"
-                    is PresetEdit.Delete -> "删除预设？"
-                })
+            title = when (edit) {
+                is PresetEdit.Create -> "保存预设"
+                is PresetEdit.Rename -> "重命名预设"
+                is PresetEdit.Delete -> "删除预设？"
             },
-            text = {
-                if (edit is PresetEdit.Delete) {
-                    Text(error ?: "「${edit.preset.name}」将从预设列表中移除。")
-                } else {
-                    OutlinedTextField(
-                        value = name,
-                        onValueChange = { name = it; error = null },
-                        label = { Text("预设名称") },
-                        singleLine = true,
-                        enabled = !busy,
-                        isError = error != null || name.trim().length > PRESET_NAME_LIMIT,
-                        supportingText = { Text(error ?: "最多 $PRESET_NAME_LIMIT 个字符") },
-                        shape = AppShapes.input,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+            confirmLabel = if (deleting) "删除" else "保存",
+            confirmEnabled = !busy && (deleting || name.trim().length in 1..PRESET_NAME_LIMIT),
+            dismissEnabled = !busy,
+            onConfirm = {
+                val title = name.trim()
+                scope.launch {
+                    operation(if (deleting) "无法删除预设" else "无法保存预设") {
+                        presets = when (edit) {
+                            is PresetEdit.Create -> repository.createPreset(title, edit.plan)
+                            is PresetEdit.Rename -> repository.renamePreset(edit.preset.id, title)
+                            is PresetEdit.Delete -> repository.deletePreset(edit.preset.id)
+                        }
+                        editing = null
+                        managed = null
+                    }
                 }
             },
-            confirmButton = {
-                WaveTextButton(
-                    onClick = {
-                        val title = name.trim()
-                        scope.launch {
-                            operation(if (deleting) "无法删除预设" else "无法保存预设") {
-                                presets = when (edit) {
-                                    is PresetEdit.Create -> repository.createPreset(title, edit.plan)
-                                    is PresetEdit.Rename -> repository.renamePreset(edit.preset.id, title)
-                                    is PresetEdit.Delete -> repository.deletePreset(edit.preset.id)
-                                }
-                                editing = null
-                                managed = null
-                            }
-                        }
-                    },
-                    enabled = !busy && (deleting || name.trim().length in 1..PRESET_NAME_LIMIT),
-                ) { Text(if (deleting) "删除" else "保存") }
-            },
-            dismissButton = { WaveTextButton(close, enabled = !busy) { Text("取消") } },
-        )
+        ) {
+            if (edit is PresetEdit.Delete) {
+                Text(error ?: "「${edit.preset.name}」将从预设列表中移除。")
+            } else {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it; error = null },
+                    label = { Text("预设名称") },
+                    singleLine = true,
+                    enabled = !busy,
+                    isError = error != null || name.trim().length > PRESET_NAME_LIMIT,
+                    supportingText = { Text(error ?: "最多 $PRESET_NAME_LIMIT 个字符") },
+                    shape = AppShapes.input,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
     }
 }
 

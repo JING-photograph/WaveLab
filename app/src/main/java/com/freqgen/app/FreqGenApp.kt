@@ -100,7 +100,7 @@ import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.round
 
-private enum class AppScreen { Main, Settings, Licenses, Analyzer }
+private enum class AppScreen { Main, Settings, Licenses, Analyzer, Recordings, RecordingPlayback }
 
 @Composable
 internal fun FreqGenApp() {
@@ -114,6 +114,8 @@ internal fun FreqGenApp() {
     var backgroundPlay by remember { mutableStateOf(settings.backgroundPlay) }
     var rememberParams by remember { mutableStateOf(settings.rememberParams) }
     var screen by rememberSaveable { mutableStateOf(AppScreen.Main) }
+    var recordingPath by rememberSaveable { mutableStateOf<String?>(null) }
+    var recordingTitle by rememberSaveable { mutableStateOf<String?>(null) }
     val layout = rememberAppLayout()
 
     val session by context.engine.session.collectAsState()
@@ -122,6 +124,8 @@ internal fun FreqGenApp() {
     BackHandler(enabled = screen != AppScreen.Main) {
         screen = when (screen) {
             AppScreen.Licenses -> AppScreen.Settings
+            AppScreen.Recordings -> AppScreen.Analyzer
+            AppScreen.RecordingPlayback -> AppScreen.Recordings
             else -> AppScreen.Main
         }
     }
@@ -179,7 +183,7 @@ internal fun FreqGenApp() {
                 AppScreen.Main -> WaveDestination.Generator
                 AppScreen.Analyzer -> WaveDestination.Analyzer
                 AppScreen.Settings -> WaveDestination.Settings
-                AppScreen.Licenses -> null
+                AppScreen.Licenses, AppScreen.Recordings, AppScreen.RecordingPlayback -> null
             },
             onSelect = { destination ->
                 screen = when (destination) {
@@ -234,7 +238,28 @@ internal fun FreqGenApp() {
                         onBack = { screen = AppScreen.Settings },
                         actions = outputAction,
                     )
-                    AppScreen.Analyzer -> AnalyzerScreen(layout, outputAction)
+                    AppScreen.Analyzer -> AnalyzerScreen(
+                        layout = layout,
+                        onOpenRecordings = { screen = AppScreen.Recordings },
+                        actions = outputAction,
+                    )
+                    AppScreen.Recordings -> RecordingsScreen(
+                        layout = layout,
+                        onBack = { screen = AppScreen.Analyzer },
+                        onPreview = { file, title ->
+                            recordingPath = file.path
+                            recordingTitle = title
+                            screen = AppScreen.RecordingPlayback
+                        },
+                    )
+                    AppScreen.RecordingPlayback -> recordingPath?.let { path ->
+                        RecordingPlaybackScreen(
+                            layout = layout,
+                            file = java.io.File(path),
+                            title = recordingTitle ?: java.io.File(path).nameWithoutExtension,
+                            onBack = { screen = AppScreen.Recordings },
+                        )
+                    }
                 }
             }
         }

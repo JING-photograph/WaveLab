@@ -9,6 +9,8 @@ import android.os.Build
 import android.os.SystemClock
 import com.freqgen.dsp.InputFrame
 import com.freqgen.dsp.InputSpectrum
+import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -22,8 +24,22 @@ data class MicrophoneFrame(val inputName: String, val frame: InputFrame)
 object MicrophoneCapture {
     private val inputLock = Mutex()
 
+    suspend fun removeInterruptedRecordings(directory: File) = withContext(Dispatchers.IO) {
+        inputLock.withLock {
+            directory.listFiles()?.forEach { file ->
+                if (file.isFile && file.name.startsWith("WaveLab-") && file.name.endsWith(".wav.partial")) {
+                    file.delete()
+                }
+            }
+        }
+    }
+
     @SuppressLint("MissingPermission")
-    suspend fun collect(audioManager: AudioManager, onFrame: suspend (MicrophoneFrame) -> Unit) {
+    suspend fun collect(
+        audioManager: AudioManager,
+        recordingTarget: () -> File? = { null },
+        onFrame: suspend (MicrophoneFrame) -> Unit,
+    ) {
         withContext(Dispatchers.IO) {
             inputLock.withLock {
                 currentCoroutineContext().ensureActive()
@@ -40,6 +56,8 @@ object MicrophoneCapture {
                     if (candidate.state == AudioRecord.STATE_INITIALIZED) candidate
                     else { candidate.release(); null }
                 } ?: error("无法连接麦克风")
+                var recording: WavRecording? = null
+                var destination: File? = null
                 try {
                     currentCoroutineContext().ensureActive()
                     record.startRecording()
@@ -52,6 +70,14 @@ object MicrophoneCapture {
                     var inputId: Int? = null
                     while (true) {
                         currentCoroutineContext().ensureActive()
+                        val target = recordingTarget()
+                        if (target != destination) {
+                            val completed = recording
+                            recording = null
+                            completed?.finish(keep = true)
+                            destination = target
+                            recording = target?.let(::WavRecording)
+                        }
                         val device = record.routedDevice
                         check(inputId == null || device?.id == inputId) { "输入设备已变化，请重新采集" }
                         if (inputId == null && device != null) {
@@ -72,6 +98,11 @@ object MicrophoneCapture {
                             continue
                         }
                         lastRead = now
+                        try {
+                            recording?.append(window, filled, count, record.sampleRate)
+                        } catch (failure: IOException) {
+                            throw IOException("录音已中断：${failure.message ?: "无法写入文件"}", failure)
+                        }
                         filled += count
                         if (filled == window.size) {
                             if (now - lastFrame >= 50) {
@@ -84,9 +115,13 @@ object MicrophoneCapture {
                     }
                 } finally {
                     try {
-                        if (record.recordingState == AudioRecord.RECORDSTATE_RECORDING) record.stop()
+                        try {
+                            if (record.recordingState == AudioRecord.RECORDSTATE_RECORDING) record.stop()
+                        } finally {
+                            record.release()
+                        }
                     } finally {
-                        record.release()
+                        recording?.finish(keep = true)
                     }
                 }
             }

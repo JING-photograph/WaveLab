@@ -1,6 +1,6 @@
 # 波形实验室
 
-Android 原生实现的音频频率信号发生器，用来调试音频采集链路。支持 44.1 / 48 kHz 双声道输出，优先使用 Float PCM，并兼容 16 bit PCM。
+Android 原生实现的音频信号发生器与分析仪，用来调试音频采集链路。支持 44.1 / 48 kHz 双声道输出，优先使用 Float PCM，并兼容 16 bit PCM。
 
 ![应用截图](docs/screenshot.png)
 
@@ -13,6 +13,8 @@ Android 原生实现的音频频率信号发生器，用来调试音频采集链
 - 线性和对数扫频，支持正向、反向、往返、重复和间隔
 - 实时左右声道数字波形：上方 L、下方 R，自动缩放；停止输出时显示两路零电平线
 - 麦克风实时分析：单声道波形、对数频谱、峰值频率、RMS 和峰值电平。停止采集后保留最后一帧
+- 本地录音：采集中可分段录制，停止采集时结束当前录音。支持在分析仪中回放和定位，查看对应的波形、频谱和电平
+- 录音管理：支持重命名、删除和导出 16 位单声道 PCM WAV
 - 悬浮底栏切换发生器、分析仪和设置，统一渐变顶栏、圆角卡片和 Material 3 Expressive 分段按钮
 - 播放时保持屏幕常亮
 - 后台播放（前台服务 + 通知，熄屏继续输出）
@@ -36,7 +38,7 @@ Android 原生实现的音频频率信号发生器，用来调试音频采集链
 ```bash
 ./gradlew :app:assembleDebug
 # 单元测试
-./gradlew :app:testDebugUnitTest :core:dsp:test
+./gradlew :app:testDebugUnitTest :core:audio:testDebugUnitTest :core:dsp:test
 ```
 
 Release 包需要自行配置签名；`build.ps1` 是本机发布用的签名脚本，依赖本机路径与本机密钥，不参与仓库构建。
@@ -44,6 +46,7 @@ Release 包需要自行配置签名；`build.ps1` 是本机发布用的签名脚
 ## 权限
 
 - `INTERNET`：检查更新、下载 APK
+- `RECORD_AUDIO`：麦克风实时分析与录音
 - `POST_NOTIFICATIONS`：后台播放的前台通知
 - `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_MEDIA_PLAYBACK`：后台播放
 - `REQUEST_INSTALL_PACKAGES`：下载完成后安装新版本

@@ -35,13 +35,12 @@ class ComponentGalleryActivity : ComponentActivity() {
                     }
                 }
                 if (showDialog) {
-                    WaveDialog(
+                    WaveActionSheet(
                         onDismissRequest = { showDialog = false },
-                        title = { Text("对话框") },
-                        text = { Text("用于校验标题、正文与操作按钮的间距。") },
-                        confirmButton = { WaveTextButton({ showDialog = false }) { Text("确定") } },
-                        dismissButton = { WaveTextButton({ showDialog = false }) { Text("取消") } },
-                    )
+                        title = "确认抽屉",
+                        confirmLabel = "确定",
+                        onConfirm = { showDialog = false },
+                    ) { Text("用于校验标题、正文与操作按钮的间距。") }
                 }
                 if (showSheet) {
                     ChoiceSheet("选择主题", listOf("浅色", "深色"), if (dark) 1 else 0,
