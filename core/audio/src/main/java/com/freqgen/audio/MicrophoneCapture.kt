@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.SystemClock
 import com.freqgen.dsp.InputFrame
 import com.freqgen.dsp.AnalysisConfig
+import com.freqgen.dsp.WAVEFORM_WINDOW_MS
 import com.freqgen.wav.WavRecording
 import java.io.File
 import java.io.IOException
@@ -45,6 +46,7 @@ object MicrophoneCapture {
     suspend fun collect(
         audioManager: AudioManager,
         recordingTarget: () -> File? = { null },
+        waveformWindowMs: Int = WAVEFORM_WINDOW_MS,
         onFrame: suspend (MicrophoneFrame) -> Unit,
     ) {
         withContext(Dispatchers.IO) {
@@ -68,7 +70,7 @@ object MicrophoneCapture {
                     record.startRecording()
                     check(record.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "无法启动录音" }
                     val config = AnalysisConfig(record.sampleRate)
-                    val pipeline = CapturePipeline(config)
+                    val pipeline = CapturePipeline(config, waveformWindowMs = waveformWindowMs)
                     pipeline.run(onFrame) {
                         try {
                             readInput(record, config, pipeline, recordingTarget)
@@ -117,6 +119,7 @@ object MicrophoneCapture {
             }
             lastRead = now
             pipeline.record(recordingTarget(), window, filled, count)
+            pipeline.appendWaveform(window, filled, count)
             filled += count
             if (filled == window.size) {
                 if (now - lastFrame >= 50) {

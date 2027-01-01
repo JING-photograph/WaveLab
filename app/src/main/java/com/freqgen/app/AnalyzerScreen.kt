@@ -25,7 +25,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import com.freqgen.audio.Session
 import com.freqgen.audio.Stage
 import com.freqgen.dsp.InputFrame
-import com.freqgen.dsp.AnalysisConfig
 import com.freqgen.ui.AppLayout
 import com.freqgen.ui.SpectrumTrace
 import com.freqgen.ui.SpectrumFrequencyAxis
@@ -65,6 +64,7 @@ internal fun RemoteOutputAction(session: Session, stop: () -> Unit) {
 internal fun AnalyzerScreen(
     layout: AppLayout,
     onOpenRecordings: () -> Unit,
+    waveformWindowMs: Int,
     actions: @Composable RowScope.() -> Unit,
 ) {
     val context = LocalContext.current
@@ -84,7 +84,9 @@ internal fun AnalyzerScreen(
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (requesting) {
             denied = !granted
-            if (granted && activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) capture.start()
+            if (granted && activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                capture.start(waveformWindowMs)
+            }
         }
         requesting = false
     }
@@ -92,7 +94,7 @@ internal fun AnalyzerScreen(
     fun startCapture() {
         denied = false
         if (ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED) {
-            capture.start()
+            capture.start(waveformWindowMs)
         } else {
             requesting = true
             requestedHere = true
@@ -138,7 +140,13 @@ internal fun AnalyzerScreen(
             !running -> "已停止 · 保留最后读数"
             else -> "${visible.inputName} · 单声道 · ${frame.sampleRate} Hz"
         }
-        AnalyzerPanels(layout, headerHeight, frame, status) {
+        AnalyzerPanels(
+            layout = layout,
+            headerHeight = headerHeight,
+            frame = frame,
+            status = status,
+            waveformTitle = "输入波形 · ${waveformWindowLabel(waveformWindowMs)}",
+        ) {
             WavePrimaryAction(
                 label = when {
                     requesting -> "等待授权"
@@ -171,7 +179,7 @@ internal fun BoxWithConstraintsScope.AnalyzerPanels(
     headerHeight: Dp,
     frame: InputFrame?,
     status: String,
-    waveformTitle: String = "输入波形 · ${AnalysisConfig.WAVEFORM_MS} ms",
+    waveformTitle: String,
     waveformControls: (@Composable ColumnScope.() -> Unit)? = null,
     footer: @Composable ColumnScope.() -> Unit,
 ) {
@@ -201,10 +209,9 @@ internal fun BoxWithConstraintsScope.AnalyzerPanels(
     val waveformCard: @Composable () -> Unit = {
         WaveCard(verticalPadding = cardPadding, spacing = 4.dp) {
             Text(waveformTitle, fontWeight = FontWeight.SemiBold)
-            WaveformTrace(
-                frame?.waveform,
-                Modifier.weight(1f).fillMaxWidth().wavePlotSurface().padding(8.dp),
-            )
+            Column(Modifier.weight(1f).fillMaxWidth().wavePlotSurface().padding(8.dp)) {
+                WaveformTrace(frame?.waveform, Modifier.weight(1f).fillMaxWidth())
+            }
             waveformControls?.invoke(this)
         }
     }

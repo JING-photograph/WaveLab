@@ -51,7 +51,13 @@ fun FrequencySection(
     onOpenDialog: () -> Unit
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(frequency, Modifier.clickable(role = Role.Button, onClickLabel = "输入频率", onClick = onOpenDialog)
+        Text(frequency, Modifier.clickable(
+            interactionSource = null,
+            indication = null,
+            role = Role.Button,
+            onClickLabel = "输入频率",
+            onClick = onOpenDialog,
+        )
             .heightIn(min = 48.dp).wrapContentHeight(),
             fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Normal,
             style = MaterialTheme.typography.headlineLarge)

@@ -2,12 +2,29 @@
 
 package com.freqgen.ui
 
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.IndicationNodeFactory
+import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.RippleConfiguration
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.node.DelegatableNode
+
+private object NoIndication : IndicationNodeFactory {
+    override fun create(interactionSource: InteractionSource): DelegatableNode =
+        object : Modifier.Node() {}
+
+    override fun hashCode(): Int = 0
+
+    override fun equals(other: Any?): Boolean = other === this
+}
 
 val DarkColors = darkColorScheme(
     primary = Color(0xFF8BBCFF),
@@ -71,6 +88,11 @@ val LightColors = lightColorScheme(
 fun FreqGenTheme(dark: Boolean, content: @Composable () -> Unit) {
     MaterialExpressiveTheme(
         colorScheme = if (dark) DarkColors else LightColors,
-        content = content,
-    )
+    ) {
+        CompositionLocalProvider(
+            LocalIndication provides NoIndication,
+            LocalRippleConfiguration provides RippleConfiguration(color = Color.Transparent),
+            content = content,
+        )
+    }
 }

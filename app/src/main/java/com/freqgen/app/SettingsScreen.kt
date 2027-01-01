@@ -17,6 +17,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -28,6 +32,7 @@ import com.freqgen.ui.WaveDivider
 import com.freqgen.ui.WaveNavigationRow
 import com.freqgen.ui.AppLayout
 import com.freqgen.ui.AutoThemeGlyph
+import com.freqgen.ui.ChoiceSheet
 import com.freqgen.ui.WaveSegmentedControl
 import com.freqgen.ui.HistoryGlyph
 import com.freqgen.ui.MoonGlyph
@@ -52,6 +57,8 @@ fun SettingsScreen(
     onRememberParamsChange: (Boolean) -> Unit,
     backgroundPlay: Boolean,
     onBackgroundPlayChange: (Boolean) -> Unit,
+    waveformWindowMs: Int,
+    onWaveformWindowChange: (Int) -> Unit,
     theme: Int,
     onThemeChange: (Int) -> Unit,
     onOpenLicenses: () -> Unit,
@@ -59,6 +66,7 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val cs = MaterialTheme.colorScheme
+    var showWaveformWindow by remember { mutableStateOf(false) }
 
     fun openUrl(url: String) {
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
@@ -128,6 +136,16 @@ fun SettingsScreen(
                     icon = { HistoryGlyph() },
                 )
             }
+        }
+
+        Spacer(Modifier.height(layout.sectionSpacing))
+        WaveSectionTitle("分析仪")
+        WaveCard(verticalPadding = 8.dp) {
+            WaveNavigationRow(
+                label = "波形时长",
+                value = waveformWindowLabel(waveformWindowMs),
+                onClick = { showWaveformWindow = true },
+            )
         }
 
         Spacer(Modifier.height(layout.sectionSpacing))
@@ -219,6 +237,19 @@ fun SettingsScreen(
             WaveNavigationRow(label = "开源许可", onClick = onOpenLicenses)
         }
 
+    }
+
+    if (showWaveformWindow) {
+        ChoiceSheet(
+            title = "波形时长",
+            options = WAVEFORM_WINDOW_OPTIONS.map(::waveformWindowLabel),
+            selectedIndex = WAVEFORM_WINDOW_OPTIONS.indexOf(waveformWindowMs),
+            onSelect = { index ->
+                onWaveformWindowChange(WAVEFORM_WINDOW_OPTIONS[index])
+                showWaveformWindow = false
+            },
+            onDismiss = { showWaveformWindow = false },
+        )
     }
 
     val notesInfo = result as? UpdateResult.Available

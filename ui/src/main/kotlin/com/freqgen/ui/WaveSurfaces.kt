@@ -4,8 +4,6 @@ package com.freqgen.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -24,6 +22,7 @@ import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
@@ -62,15 +61,12 @@ fun WaveCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val activation = if (onClick == null) null else remember { MutableInteractionSource() }
-    val pressed = activation?.collectIsPressedAsState()?.value == true
     val modifier = if (onClick == null) Modifier else Modifier.clickable(
-        interactionSource = activation,
+        interactionSource = null,
         indication = null,
         onClick = onClick,
     )
-    val surface = if (pressed) lerp(colors.surface, colors.onSurface, 0.08f) else colors.surface
-    WaveCardSurface(modifier, surface) {
+    WaveCardSurface(modifier, colors.surface) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = verticalPadding),
             verticalArrangement = Arrangement.spacedBy(spacing),
@@ -93,9 +89,16 @@ fun WaveIconButton(
 ) {
     val containerColor = if (tonal) generatorControlFill() else MaterialTheme.colorScheme.surface
     Surface(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier.size(48.dp).waveSurfaceShadow(CircleShape, containerColor).semantics { contentDescription = label },
+        modifier = Modifier.size(48.dp).waveSurfaceShadow(CircleShape, containerColor)
+            .clip(CircleShape)
+            .clickable(
+                interactionSource = null,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .semantics { contentDescription = label },
         shape = CircleShape,
         color = containerColor,
         contentColor = MaterialTheme.colorScheme.onSurface,

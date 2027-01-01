@@ -24,9 +24,14 @@ class WavRecordingTest {
             }
             WavAnalysisReader(file).use { wav ->
                 assertTrue(wav.frameAt(0).peak == Float.NEGATIVE_INFINITY)
-                assertTrue(wav.frameAt(10).waveform.all { it == 0f })
-                assertEquals(0.5f, wav.frameAt(20).waveform.max(), 0f)
-                assertEquals(0f, wav.frameAt(60).waveform.max(), 0f)
+                val empty = wav.frameAt(0).waveform
+                assertEquals(com.freqgen.dsp.WAVEFORM_COLUMNS, empty.validFrom)
+                assertTrue(empty.max.all { it == 0f })
+                val at10 = wav.frameAt(10).waveform
+                assertTrue(at10.validFrom > 0)
+                assertEquals(0f, at10.max.maxOrNull() ?: 0f, 0f)
+                assertEquals(0.5f, wav.frameAt(20).waveform.max.maxOrNull() ?: 0f, 0f)
+                assertEquals(0.5f, wav.frameAt(60).waveform.max.maxOrNull() ?: 0f, 0f)
             }
         }
     }
@@ -69,7 +74,7 @@ class WavRecordingTest {
             assertEquals(1000f, beginning.peakHz ?: 0f, 12f)
             assertEquals(3000f, end.peakHz ?: 0f, 12f)
             assertTrue(beginning.rms.isFinite())
-            assertTrue(beginning.waveform.isNotEmpty())
+            assertTrue(beginning.waveform.validFrom < com.freqgen.dsp.WAVEFORM_COLUMNS)
             assertEquals(1000f, wav.frameAt(85).peakHz ?: 0f, 12f)
         }
     }

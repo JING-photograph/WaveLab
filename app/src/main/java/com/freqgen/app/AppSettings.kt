@@ -29,6 +29,13 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean(AppPrefs.KEY_REMEMBER_PARAMS, false)
         set(value) = prefs.edit().putBoolean(AppPrefs.KEY_REMEMBER_PARAMS, value).apply()
 
+    var waveformWindowMs: Int
+        get() = prefs.getInt(AppPrefs.KEY_WAVEFORM_WINDOW, WAVEFORM_WINDOW_MS)
+            .takeIf { it in WAVEFORM_WINDOW_RANGE } ?: WAVEFORM_WINDOW_MS
+        set(value) = prefs.edit()
+            .putInt(AppPrefs.KEY_WAVEFORM_WINDOW, value.coerceIn(WAVEFORM_WINDOW_RANGE))
+            .apply()
+
     fun restoredPlan(): RenderPlan {
         if (!rememberParams) return RenderPlan()
         return try {

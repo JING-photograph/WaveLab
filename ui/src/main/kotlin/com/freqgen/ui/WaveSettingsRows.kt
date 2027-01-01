@@ -1,5 +1,6 @@
 package com.freqgen.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -69,6 +70,8 @@ internal fun WaveChoiceList(
                         selected = selected,
                         enabled = enabled,
                         role = Role.RadioButton,
+                        interactionSource = null,
+                        indication = null,
                         onClick = { onSelect(index) },
                     ),
                 verticalAlignment = Alignment.CenterVertically,
@@ -90,7 +93,16 @@ fun WaveNavigationRow(
     showChevron: Boolean = true,
     onClick: () -> Unit,
 ) {
-    Surface(onClick = onClick, enabled = enabled, color = MaterialTheme.colorScheme.surface) {
+    Surface(
+        modifier = Modifier.clickable(
+            interactionSource = null,
+            indication = null,
+            enabled = enabled,
+            role = Role.Button,
+            onClick = onClick,
+        ),
+        color = MaterialTheme.colorScheme.surface,
+    ) {
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(label, fontWeight = FontWeight.SemiBold)

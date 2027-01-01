@@ -32,6 +32,25 @@ class WavFileTest {
         }
     }
 
+    @Test fun rangeReadDoesNotPadAndHonorsOffset() {
+        val file = folder.root.resolve("range.wav")
+        WavRecording(file).apply {
+            append(shortArrayOf(100, 200, 300, 400, 500), 0, 5, 44100)
+            finish(true)
+        }
+        WavPcmReader(file).use { wav ->
+            val dest = ShortArray(8) { 9 }
+            assertEquals(3, wav.readRange(2, dest, destOffset = 1, count = 6))
+            assertArrayEquals(shortArrayOf(9, 300, 400, 500, 9, 9, 9, 9), dest)
+            val after = ShortArray(4) { 8 }
+            assertEquals(0, wav.readRange(5, after, 0, 4))
+            assertArrayEquals(shortArrayOf(8, 8, 8, 8), after)
+            assertEquals(2, wav.readRange(3, after, 2, 2))
+            assertArrayEquals(shortArrayOf(8, 8, 400, 500), after)
+            assertEquals(0, wav.readRange(99, after, 0, 2))
+        }
+    }
+
     @Test fun recoveryPreservesConflictsAndInvalidFiles() {
         val file = folder.root.resolve("a.wav")
         val partial = folder.root.resolve("a.wav.partial")

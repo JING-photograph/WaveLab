@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import com.freqgen.audio.Stage
 import com.freqgen.audio.WavAnalysisReader
 import com.freqgen.dsp.InputFrame
+import com.freqgen.dsp.WAVEFORM_WINDOW_MS
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.*
@@ -23,6 +24,7 @@ internal class RecordingPlaybackController(
     private val app: FreqGenApplication,
     private val file: File,
     private val scope: CoroutineScope,
+    private val waveformWindowMs: Int = WAVEFORM_WINDOW_MS,
 ) {
     private val manager = app.getSystemService(AudioManager::class.java)
     private val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
@@ -153,7 +155,7 @@ internal class RecordingPlaybackController(
     suspend fun analyze() {
         try {
             withContext(Dispatchers.IO) {
-                WavAnalysisReader(file).use { wav ->
+            WavAnalysisReader(file, waveformWindowMs).use { wav ->
                     snapshotFlow { seekPosition?.toInt() ?: position }.conflate().collect { time ->
                         val next = wav.frameAt(time)
                         withContext(Dispatchers.Main.immediate) { frame = next }

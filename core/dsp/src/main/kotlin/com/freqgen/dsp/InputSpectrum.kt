@@ -9,14 +9,20 @@ data class AnalysisConfig(val sampleRate: Int, val fftSize: Int = 4096) {
     }
     val binHz = sampleRate.toFloat() / fftSize
     val hopSize = fftSize / 2
-    val waveformSamples = sampleRate * WAVEFORM_MS / 1000
-
-    companion object { const val WAVEFORM_MS = 40 }
 }
+
+data class SpectrumResult(
+    val config: AnalysisConfig,
+    val spectrum: FloatArray,
+    val rms: Float,
+    val peak: Float,
+    val clipped: Boolean,
+    val peakHz: Float?,
+)
 
 data class InputFrame(
     val config: AnalysisConfig,
-    val waveform: FloatArray,
+    val waveform: WaveformEnvelope,
     val spectrum: FloatArray,
     val rms: Float,
     val peak: Float,
@@ -25,6 +31,10 @@ data class InputFrame(
 ) {
     val sampleRate get() = config.sampleRate
 }
+
+fun SpectrumResult.withWaveform(waveform: WaveformEnvelope) = InputFrame(
+    config, waveform, spectrum, rms, peak, clipped, peakHz,
+)
 
 /** Mutable FFT workspace. Use one instance per analysis worker. */
 class InputSpectrum(private val config: AnalysisConfig) {
@@ -43,7 +53,7 @@ class InputSpectrum(private val config: AnalysisConfig) {
     private val real = DoubleArray(size)
     private val imaginary = DoubleArray(size)
 
-    fun analyze(pcm: ShortArray): InputFrame {
+    fun analyze(pcm: ShortArray): SpectrumResult {
         require(pcm.size == size)
         var energy = 0.0
         var peak = 0.0
@@ -90,10 +100,8 @@ class InputSpectrum(private val config: AnalysisConfig) {
                 strongest = i
             }
         }
-        val waveSize = config.waveformSamples
-        return InputFrame(
-            config, FloatArray(waveSize) { pcm[size - waveSize + it] / 32768f }, spectrum,
-            db(sqrt(energy / size)), db(peak), fullScale >= 2,
+        return SpectrumResult(
+            config, spectrum, db(sqrt(energy / size)), db(peak), fullScale >= 2,
             if (strongest < 0) null else strongest * config.binHz,
         )
     }

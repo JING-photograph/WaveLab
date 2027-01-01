@@ -14,7 +14,7 @@ class InputSpectrumTest {
         val frame = InputSpectrum(config).analyze(pcm)
         assertEquals(1500f, frame.peakHz!!, 0.01f)
         assertEquals(config.binHz * 256, frame.peakHz!!, 0f)
-        assertEquals(1920, frame.waveform.size)
+        assertEquals(config, frame.config)
         assertTrue(runCatching { AnalysisConfig(48000, 3000) }.isFailure)
     }
 

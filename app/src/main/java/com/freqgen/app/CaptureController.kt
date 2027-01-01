@@ -29,7 +29,7 @@ internal class CaptureController(private val app: FreqGenApplication, private va
     private val target = AtomicReference<File?>(null)
     private var job: Job? = null
 
-    fun start() {
+    fun start(waveformWindowMs: Int) {
         if (stage != CaptureStage.Idle) return
         if (!app.sessions.beginCapture()) {
             error = "音频会话正在结束，请稍后重试"
@@ -40,7 +40,11 @@ internal class CaptureController(private val app: FreqGenApplication, private va
         latest = null
         job = scope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
             try {
-                MicrophoneCapture.collect(app.getSystemService(AudioManager::class.java), target::get) { frame ->
+                MicrophoneCapture.collect(
+                    app.getSystemService(AudioManager::class.java),
+                    target::get,
+                    waveformWindowMs,
+                ) { frame ->
                     withContext(Dispatchers.Main.immediate) {
                         latest = frame
                         if (stage == CaptureStage.Starting) stage = CaptureStage.Monitoring

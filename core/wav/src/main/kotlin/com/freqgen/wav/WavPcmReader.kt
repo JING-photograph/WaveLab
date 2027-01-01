@@ -39,6 +39,22 @@ class WavPcmReader(file: File) : Closeable {
     val sampleCount = header.second
     private var bytes = ByteBuffer.allocate(0)
 
+    /** Reads up to [count] samples starting at [startSample]; no zero padding. */
+    fun readRange(startSample: Long, dest: ShortArray, destOffset: Int = 0, count: Int): Int {
+        require(destOffset >= 0 && count >= 0 && destOffset + count <= dest.size)
+        val start = startSample.coerceIn(0L, sampleCount)
+        val n = minOf(count.toLong(), sampleCount - start).toInt()
+        if (n == 0) return 0
+        val bytesNeeded = n * 2
+        if (bytes.capacity() < bytesNeeded) {
+            bytes = ByteBuffer.allocate(bytesNeeded).order(ByteOrder.LITTLE_ENDIAN)
+        }
+        input.seek(44 + start * 2)
+        input.readFully(bytes.array(), 0, bytesNeeded)
+        bytes.asShortBuffer().get(dest, destOffset, n)
+        return n
+    }
+
     fun readEndingAt(sample: Long, out: ShortArray) {
         val end = sample.coerceIn(0L, sampleCount)
         val count = minOf(out.size.toLong(), end).toInt()

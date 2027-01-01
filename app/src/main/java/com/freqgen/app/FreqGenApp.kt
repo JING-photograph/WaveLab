@@ -113,6 +113,7 @@ internal fun FreqGenApp() {
     var keepAwake by remember { mutableStateOf(settings.keepAwake) }
     var backgroundPlay by remember { mutableStateOf(settings.backgroundPlay) }
     var rememberParams by remember { mutableStateOf(settings.rememberParams) }
+    var waveformWindowMs by remember { mutableStateOf(settings.waveformWindowMs) }
     var screen by rememberSaveable { mutableStateOf(AppScreen.Main) }
     var recordingPath by rememberSaveable { mutableStateOf<String?>(null) }
     var recordingTitle by rememberSaveable { mutableStateOf<String?>(null) }
@@ -225,6 +226,11 @@ internal fun FreqGenApp() {
                                 Playback.stopServiceOnly(context)
                             }
                         },
+                        waveformWindowMs = waveformWindowMs,
+                        onWaveformWindowChange = { milliseconds ->
+                            waveformWindowMs = milliseconds
+                            settings.waveformWindowMs = milliseconds
+                        },
                         theme = themeMode,
                         onThemeChange = { mode ->
                             themeMode = mode
@@ -241,6 +247,7 @@ internal fun FreqGenApp() {
                     AppScreen.Analyzer -> AnalyzerScreen(
                         layout = layout,
                         onOpenRecordings = { screen = AppScreen.Recordings },
+                        waveformWindowMs = waveformWindowMs,
                         actions = outputAction,
                     )
                     AppScreen.Recordings -> RecordingsScreen(
@@ -258,6 +265,7 @@ internal fun FreqGenApp() {
                             file = java.io.File(path),
                             title = recordingTitle ?: java.io.File(path).nameWithoutExtension,
                             onBack = { screen = AppScreen.Recordings },
+                            waveformWindowMs = waveformWindowMs,
                         )
                     }
                 }

@@ -7,14 +7,41 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.dp
+import com.freqgen.dsp.WaveformEnvelope
 import kotlin.math.ln
 import kotlin.math.roundToInt
 
 @Composable
-fun WaveformTrace(samples: FloatArray?, modifier: Modifier = Modifier) {
-    Trace(samples, false, 0f, modifier)
+fun WaveformTrace(envelope: WaveformEnvelope?, modifier: Modifier = Modifier) {
+    val tint = MaterialTheme.colorScheme.primary
+    val grid = MaterialTheme.colorScheme.outlineVariant
+    Canvas(modifier.fillMaxWidth()) {
+        val height = size.height
+        val baseline = height / 2f
+        for (i in 0..5) {
+            val x = size.width * i / 5f
+            drawLine(grid, Offset(x, 0f), Offset(x, height), strokeWidth = 1.dp.toPx())
+        }
+        drawLine(grid, Offset(0f, baseline), Offset(size.width, baseline))
+        if (envelope == null) return@Canvas
+        val count = envelope.min.size
+        if (count == 0 || envelope.max.size != count) return@Canvas
+        val first = envelope.validFrom.coerceIn(0, count)
+        if (first >= count) return@Canvas
+        val columnWidth = size.width / count
+        val stroke = maxOf(columnWidth, 1.5.dp.toPx())
+        for (i in first until count) {
+            val min = envelope.min[i].coerceIn(-1f, 1f)
+            val max = envelope.max[i].coerceIn(-1f, 1f)
+            val x = (i + 0.5f) * columnWidth
+            val top = (1f - max) * 0.5f * height
+            val bottom = (1f - min) * 0.5f * height
+            drawLine(tint, Offset(x, top), Offset(x, bottom), strokeWidth = stroke, cap = StrokeCap.Round)
+        }
+    }
 }
 
 /** Linear FFT bins in dBFS, displayed on a logarithmic frequency axis. */
@@ -68,9 +95,9 @@ private fun Trace(values: FloatArray?, spectrum: Boolean, binHz: Float, modifier
         var previous: Offset? = null
         for (index in values.indices) {
             val frequency = index * binHz
-            if (spectrum && frequency !in spectrumMinHz..spectrumMaxHz) continue
-            val x = if (spectrum) spectrumPosition(frequency) else index / values.lastIndex.toFloat()
-            val y = if (spectrum) -values[index].coerceIn(-100f, 0f) / 100f else (1 - values[index]) / 2
+            if (frequency !in spectrumMinHz..spectrumMaxHz) continue
+            val x = spectrumPosition(frequency)
+            val y = -values[index].coerceIn(-100f, 0f) / 100f
             val point = Offset(x * size.width, y * size.height)
             previous?.let { drawLine(tint, it, point, strokeWidth = 1.5.dp.toPx()) }
             previous = point

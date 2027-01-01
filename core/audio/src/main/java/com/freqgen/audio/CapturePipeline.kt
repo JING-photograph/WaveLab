@@ -2,6 +2,11 @@ package com.freqgen.audio
 
 import com.freqgen.dsp.AnalysisConfig
 import com.freqgen.dsp.InputSpectrum
+import com.freqgen.dsp.WAVEFORM_COLUMNS
+import com.freqgen.dsp.WAVEFORM_WINDOW_MS
+import com.freqgen.dsp.WaveformHistory
+import com.freqgen.dsp.emptyWaveformEnvelope
+import com.freqgen.dsp.withWaveform
 import com.freqgen.wav.WavRecording
 import java.io.File
 import java.io.IOException
@@ -14,12 +19,27 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Single producer. Never suspend the microphone for disk, FFT or a slow UI. */
-internal class CapturePipeline(private val config: AnalysisConfig, capacity: Int = 256) {
+internal class CapturePipeline(
+    private val config: AnalysisConfig,
+    capacity: Int = 256,
+    private val waveformWindowMs: Int = WAVEFORM_WINDOW_MS,
+) {
     private data class Chunk(val file: File?, val pcm: ShortArray)
     private data class Window(val name: String, val pcm: ShortArray)
     private val chunks = Channel<Chunk>(capacity)
     private val windows = Channel<Window>(Channel.CONFLATED)
     private var destination: File? = null
+    private val historyLock = Any()
+    private val history = WaveformHistory(
+        config.sampleRate,
+        capacitySamples = (config.sampleRate.toLong() * waveformWindowMs / 1000).toInt().coerceAtLeast(1),
+    )
+
+    /** Appended for every microphone read; never throttled by the FFT cadence. */
+    fun appendWaveform(samples: ShortArray, offset: Int, count: Int) {
+        if (count <= 0) return
+        synchronized(historyLock) { history.append(samples, offset, count) }
+    }
 
     fun record(file: File?, samples: ShortArray, offset: Int, count: Int) {
         if (file == null && destination == null) return
@@ -41,7 +61,13 @@ internal class CapturePipeline(private val config: AnalysisConfig, capacity: Int
         }
         val analysis = launch(Dispatchers.Default) {
             val spectrum = InputSpectrum(config)
-            for (window in windows) onFrame(MicrophoneFrame(window.name, spectrum.analyze(window.pcm)))
+            for (window in windows) {
+                val result = spectrum.analyze(window.pcm)
+                val waveform = synchronized(historyLock) {
+                    history.envelope(WAVEFORM_COLUMNS, windowMs = waveformWindowMs)
+                } ?: emptyWaveformEnvelope(WAVEFORM_COLUMNS, waveformWindowMs)
+                onFrame(MicrophoneFrame(window.name, result.withWaveform(waveform)))
+            }
         }
         try {
             read()

@@ -10,6 +10,7 @@ object AppPrefs {
     const val KEY_BACKGROUND = "background_play"
     const val KEY_THEME = "theme_mode" // 0 = system, 1 = light, 2 = dark
     const val KEY_REMEMBER_PARAMS = "remember_params"
+    const val KEY_WAVEFORM_WINDOW = "waveform_window_ms"
     const val KEY_FREQ = "last_freq_hz"
     const val KEY_LEVEL_DB = "last_level_db"
     const val KEY_WAVE = "last_waveform"

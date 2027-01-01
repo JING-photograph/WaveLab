@@ -6,7 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
-import com.freqgen.dsp.AnalysisConfig
+import com.freqgen.dsp.WAVEFORM_WINDOW_MS
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
@@ -23,12 +23,23 @@ import java.util.Locale
 
 
 @Composable
-internal fun RecordingPlaybackScreen(layout: AppLayout, file: File, title: String, onBack: () -> Unit) {
+internal fun RecordingPlaybackScreen(
+    layout: AppLayout,
+    file: File,
+    title: String,
+    onBack: () -> Unit,
+    waveformWindowMs: Int = WAVEFORM_WINDOW_MS,
+) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val scope = rememberCoroutineScope()
-    val controller = remember(file, lifecycle, scope) {
-        RecordingPlaybackController(context.applicationContext as FreqGenApplication, file, scope)
+    val controller = remember(file, lifecycle, scope, waveformWindowMs) {
+        RecordingPlaybackController(
+            context.applicationContext as FreqGenApplication,
+            file,
+            scope,
+            waveformWindowMs,
+        )
     }
     DisposableEffect(controller) {
         controller.open()
@@ -60,7 +71,7 @@ internal fun RecordingPlaybackScreen(layout: AppLayout, file: File, title: Strin
             headerHeight,
             frame,
             status,
-            waveformTitle = "录音波形 · ${AnalysisConfig.WAVEFORM_MS} ms",
+            waveformTitle = "录音波形 · ${waveformWindowLabel(waveformWindowMs)}",
             waveformControls = {
                 Text(
                     "${previewTime(seekPosition?.toInt() ?: position)} / ${previewTime(duration)}",
