@@ -35,7 +35,11 @@ import com.freqgen.ui.WaveCardSurface
 import com.freqgen.ui.WaveSectionTitle
 
 @Composable
-internal fun LicensesScreen(layout: AppLayout, onBack: () -> Unit) {
+internal fun LicensesScreen(
+    layout: AppLayout,
+    onBack: () -> Unit,
+    actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+) {
     val cs = MaterialTheme.colorScheme
     val context = LocalContext.current
     val licenseText = remember {
@@ -53,7 +57,7 @@ internal fun LicensesScreen(layout: AppLayout, onBack: () -> Unit) {
             }
             .filter { it.isNotEmpty() }
     }
-    SettingsPage("开源许可", layout, onBack) {
+    SettingsPage("开源许可", layout, onBack, actions) {
         Text(
             text = "开源组件均以 Apache License 2.0 授权",
             color = cs.onSurfaceVariant,
@@ -76,6 +80,10 @@ internal fun LicensesScreen(layout: AppLayout, onBack: () -> Unit) {
                 LicenseItem(
                     name = "Kotlin",
                     detail = "标准库与 kotlinx.coroutines",
+                )
+                LicenseItem(
+                    name = "FlowTab",
+                    detail = "Alim · 纯图标悬浮导航栏",
                 )
                 Text(
                     text = "传递依赖同样适用 Apache 2.0",

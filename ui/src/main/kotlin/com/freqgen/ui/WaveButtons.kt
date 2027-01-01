@@ -7,6 +7,31 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.text.font.FontWeight
+
+@Composable
+fun WavePrimaryAction(
+    label: String,
+    layout: AppLayout,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    active: Boolean = false,
+    enabled: Boolean = true,
+    onButtonModifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    WaveButton(
+        onClick = onClick,
+        modifier = modifier.padding(start = 16.dp, end = 16.dp, bottom = layout.sectionSpacing)
+            .widthIn(max = layout.controlMaxWidth).fillMaxWidth().heightIn(min = 50.dp)
+            .then(onButtonModifier),
+        enabled = enabled,
+        colors = if (active) ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError)
+            else ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary),
+    ) {
+        Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+    }
+}
 
 @Composable
 fun WaveButton(

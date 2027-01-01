@@ -1,5 +1,6 @@
 package com.freqgen.app
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -30,7 +31,7 @@ internal fun MainScreen(
     layout: AppLayout,
     backgroundPlay: Boolean,
     rememberParams: Boolean,
-    onOpenSettings: () -> Unit,
+
     ensureNotificationPermission: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -66,18 +67,16 @@ internal fun MainScreen(
         update(channel.copy(hz = round(hz * 10) / 10), glide)
     }
 
-    val status = when (state.stage) {
-        Stage.IDLE -> "已停止"
-        Stage.STARTING -> "正在启动"
-        Stage.PLAYING -> "正在输出"
-        Stage.STOPPING -> if (state.pending) "等待重启" else "正在停止"
-        Stage.FAILED -> state.error ?: "输出中断"
+    LaunchedEffect(state.id, state.stage) {
+        if (state.stage == Stage.FAILED) {
+            Toast.makeText(context, state.error ?: "输出中断", Toast.LENGTH_LONG).show()
+        }
     }
 
     val routes = Route.entries.filter { !channel.noise || it != Route.PHASE }
     GeneratorHome(
         layout = layout,
-        status = status,
+
         active = active,
         canToggle = !state.locked,
         routeLabel = routeNames[plan.route.ordinal],
@@ -86,7 +85,7 @@ internal fun MainScreen(
             engine.configure(plan.switch(routes[index], editingRight))
             right = false
         },
-        onSettings = onOpenSettings,
+
         onToggle = {
             if (active) Playback.stop(context, id)
             else {

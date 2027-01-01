@@ -57,7 +57,7 @@ fun SettingsScreen(
     theme: Int,
     onThemeChange: (Int) -> Unit,
     onOpenLicenses: () -> Unit,
-    onBack: () -> Unit,
+    actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
 ) {
     val context = LocalContext.current
     val cs = MaterialTheme.colorScheme
@@ -75,7 +75,7 @@ fun SettingsScreen(
     val downloaded = UpdateManager.downloaded
     val installHint = UpdateManager.installHint
 
-    SettingsPage("设置", layout, onBack) {
+    SettingsPage("设置", layout, onBack = null, actions = actions) {
 
         WaveSectionTitle("显示")
         WaveCardSurface(Modifier.fillMaxWidth()) {
@@ -112,7 +112,7 @@ fun SettingsScreen(
             }
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(layout.sectionSpacing))
         WaveSectionTitle("播放")
         WaveCardSurface(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
@@ -132,7 +132,7 @@ fun SettingsScreen(
             }
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(layout.sectionSpacing))
         WaveSectionTitle("版本更新")
         WaveCardSurface(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp)) {
@@ -215,12 +215,12 @@ fun SettingsScreen(
             }
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(layout.sectionSpacing))
         WaveSectionTitle("关于")
         WaveCard(verticalPadding = 8.dp) {
             WaveNavigationRow(label = "开源许可", onClick = onOpenLicenses)
         }
-        Spacer(Modifier.height(24.dp))
+
     }
 
     val notesInfo = result as? UpdateResult.Available

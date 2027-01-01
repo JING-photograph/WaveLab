@@ -17,6 +17,7 @@ android {
 }
 
 dependencies {
+    implementation("io.github.alims-repo:flowtab-cmp:0.5.6-beta")
     implementation("androidx.activity:activity-compose:1.13.1")
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.compose.ui:ui")

@@ -1,7 +1,8 @@
 package com.freqgen.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -18,6 +19,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -32,14 +34,15 @@ fun GradientHeader(
     layout: AppLayout,
     onHeightChanged: (Dp) -> Unit,
     modifier: Modifier = Modifier,
-    maxWidth: Dp = layout.singleColumnMaxWidth,
+    maxWidth: Dp = layout.pageMaxWidth,
     navigation: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     val backdrop = colors.surfaceContainerLow
     val density = LocalDensity.current
-    Box(
+    val headerWidth = maxWidth
+    BoxWithConstraints(
         modifier
             .fillMaxWidth()
             .background(
@@ -53,9 +56,10 @@ fun GradientHeader(
         contentAlignment = Alignment.TopCenter,
     ) {
         Row(
-            Modifier.widthIn(max = maxWidth).fillMaxWidth()
-                .padding(horizontal = layout.horizontalPadding)
-                .padding(top = 8.dp, bottom = 16.dp),
+            Modifier.widthIn(max = headerWidth).fillMaxWidth()
+.padding(horizontal = layout.pageHorizontalPadding(this.maxWidth))
+                .padding(top = 8.dp, bottom = 16.dp)
+                .heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (navigation != null) {
@@ -68,6 +72,8 @@ fun GradientHeader(
                 color = colors.onBackground,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             actions()
         }

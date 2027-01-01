@@ -18,7 +18,7 @@ fun WavePage(
     layout: AppLayout,
     navigation: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
-    headerMaxWidth: BoxWithConstraintsScope.() -> Dp = { layout.singleColumnMaxWidth },
+    headerMaxWidth: BoxWithConstraintsScope.() -> Dp = { layout.pageMaxWidth },
     content: @Composable BoxWithConstraintsScope.(headerHeight: Dp) -> Unit,
 ) {
     Scaffold(
@@ -39,7 +39,7 @@ internal fun WavePageFrame(
     modifier: Modifier = Modifier,
     navigation: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
-    headerMaxWidth: BoxWithConstraintsScope.() -> Dp = { layout.singleColumnMaxWidth },
+    headerMaxWidth: BoxWithConstraintsScope.() -> Dp = { layout.pageMaxWidth },
     content: @Composable BoxWithConstraintsScope.(headerHeight: Dp) -> Unit,
 ) {
     var headerHeight by remember { mutableStateOf(72.dp) }
@@ -65,14 +65,16 @@ internal fun WaveScrollingContent(
     bottomPadding: Dp,
     modifier: Modifier = Modifier,
     spacing: Dp = 0.dp,
+    contentWidth: Dp = layout.singleColumnMaxWidth,
+    horizontalPadding: Dp = layout.horizontalPadding,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
-        Modifier.widthIn(max = layout.singleColumnMaxWidth)
+        Modifier.widthIn(max = contentWidth)
             .then(modifier)
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = layout.horizontalPadding)
+            .padding(horizontal = horizontalPadding)
             .padding(top = headerHeight, bottom = bottomPadding),
         verticalArrangement = Arrangement.spacedBy(spacing),
         content = content,

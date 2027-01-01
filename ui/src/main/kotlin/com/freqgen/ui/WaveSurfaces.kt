@@ -96,11 +96,13 @@ internal fun Modifier.waveSurfaceShadow(
     shape: Shape,
     containerColor: Color,
     backdrop: Color = LocalWaveBackdrop.current.takeOrElse { MaterialTheme.colorScheme.surface },
+    radius: Dp = 8.dp,
+    verticalOffset: Dp = 3.dp,
 ): Modifier = dropShadow(
     shape = shape,
     shadow = Shadow(
-        radius = 8.dp,
-        offset = DpOffset(0.dp, 3.dp),
+        radius = radius,
+        offset = DpOffset(0.dp, verticalOffset),
         color = waveShadowColor(containerColor, backdrop),
     ),
 )

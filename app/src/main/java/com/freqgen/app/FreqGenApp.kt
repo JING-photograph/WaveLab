@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -70,6 +71,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import com.freqgen.ui.WaveDestination
+import com.freqgen.ui.WaveRootLayout
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -96,7 +100,7 @@ import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.round
 
-private enum class AppScreen { Main, Settings, Licenses }
+private enum class AppScreen { Main, Settings, Licenses, Analyzer }
 
 @Composable
 internal fun FreqGenApp() {
@@ -139,6 +143,12 @@ internal fun FreqGenApp() {
         )
     }
 
+    LaunchedEffect(dark, screen) {
+        if (Build.VERSION.SDK_INT >= 29) {
+            activity?.window?.isNavigationBarContrastEnforced = screen == AppScreen.Licenses
+        }
+    }
+
     DisposableEffect(keepAwake, enginePlaying) {
         view.keepScreenOn = keepAwake && enginePlaying
         onDispose { view.keepScreenOn = false }
@@ -158,50 +168,75 @@ internal fun FreqGenApp() {
         }
     }
 
+    val pageState = rememberSaveableStateHolder()
+    val outputAction: @Composable RowScope.() -> Unit = {
+        val displayedSession = session
+        RemoteOutputAction(displayedSession) { Playback.stop(context, displayedSession.id) }
+    }
     FreqGenTheme(dark) {
-        when (screen) {
-            AppScreen.Main -> MainScreen(
-                layout = layout,
-                backgroundPlay = backgroundPlay,
-                rememberParams = rememberParams,
-                onOpenSettings = { screen = AppScreen.Settings },
-                ensureNotificationPermission = { ensureNotificationPermission() },
-            )
-            AppScreen.Settings -> SettingsScreen(
-                layout = layout,
-                keepAwake = keepAwake,
-                onKeepAwakeChange = { enabled ->
-                    keepAwake = enabled
-                    settings.keepAwake = enabled
-                },
-                rememberParams = rememberParams,
-                onRememberParamsChange = { enabled ->
-                    rememberParams = enabled
-                    settings.rememberParams = enabled
-                },
-                backgroundPlay = backgroundPlay,
-                onBackgroundPlayChange = { enabled ->
-                    backgroundPlay = enabled
-                    settings.backgroundPlay = enabled
-                    if (enabled) {
-                        Playback.ensureService(context)
-                        ensureNotificationPermission()
-                    } else {
-                        Playback.stopServiceOnly(context)
-                    }
-                },
-                theme = themeMode,
-                onThemeChange = { mode ->
-                    themeMode = mode
-                    settings.themeMode = mode
-                },
-                onOpenLicenses = { screen = AppScreen.Licenses },
-                onBack = { screen = AppScreen.Main },
-            )
-            AppScreen.Licenses -> LicensesScreen(
-                layout = layout,
-                onBack = { screen = AppScreen.Settings },
-            )
+        WaveRootLayout(
+            selected = when (screen) {
+                AppScreen.Main -> WaveDestination.Generator
+                AppScreen.Analyzer -> WaveDestination.Analyzer
+                AppScreen.Settings -> WaveDestination.Settings
+                AppScreen.Licenses -> null
+            },
+            onSelect = { destination ->
+                screen = when (destination) {
+                    WaveDestination.Generator -> AppScreen.Main
+                    WaveDestination.Analyzer -> AppScreen.Analyzer
+                    WaveDestination.Settings -> AppScreen.Settings
+                }
+            },
+        ) {
+            pageState.SaveableStateProvider(screen.name) {
+                when (screen) {
+                    AppScreen.Main -> MainScreen(
+                        layout = layout,
+                        backgroundPlay = backgroundPlay,
+                        rememberParams = rememberParams,
+
+                        ensureNotificationPermission = { ensureNotificationPermission() },
+                    )
+                    AppScreen.Settings -> SettingsScreen(
+                        layout = layout,
+                        keepAwake = keepAwake,
+                        onKeepAwakeChange = { enabled ->
+                            keepAwake = enabled
+                            settings.keepAwake = enabled
+                        },
+                        rememberParams = rememberParams,
+                        onRememberParamsChange = { enabled ->
+                            rememberParams = enabled
+                            settings.rememberParams = enabled
+                        },
+                        backgroundPlay = backgroundPlay,
+                        onBackgroundPlayChange = { enabled ->
+                            backgroundPlay = enabled
+                            settings.backgroundPlay = enabled
+                            if (enabled) {
+                                Playback.ensureService(context)
+                                ensureNotificationPermission()
+                            } else {
+                                Playback.stopServiceOnly(context)
+                            }
+                        },
+                        theme = themeMode,
+                        onThemeChange = { mode ->
+                            themeMode = mode
+                            settings.themeMode = mode
+                        },
+                        onOpenLicenses = { screen = AppScreen.Licenses },
+                        actions = outputAction,
+                    )
+                    AppScreen.Licenses -> LicensesScreen(
+                        layout = layout,
+                        onBack = { screen = AppScreen.Settings },
+                        actions = outputAction,
+                    )
+                    AppScreen.Analyzer -> AnalyzerScreen(layout, outputAction)
+                }
+            }
         }
     }
 }

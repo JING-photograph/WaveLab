@@ -10,17 +10,21 @@ import androidx.compose.ui.unit.dp
 fun SettingsPage(
     title: String,
     layout: AppLayout,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
+    actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     WavePage(
         title = title,
         layout = layout,
-        navigation = { WaveIconButton("返回", onBack) { BackArrowGlyph() } },
+        navigation = onBack?.let { back -> { WaveIconButton("返回", back) { BackArrowGlyph() } } },
+        actions = actions,
     ) { headerHeight ->
         WaveScrollingContent(
-            layout, headerHeight, bottomPadding = 24.dp,
+            layout, headerHeight, bottomPadding = if (onBack == null) 42.dp else 24.dp,
             modifier = Modifier.fillMaxHeight(),
+            contentWidth = layout.pageMaxWidth,
+            horizontalPadding = layout.pageHorizontalPadding(maxWidth),
             content = content,
         )
     }

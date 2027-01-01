@@ -11,20 +11,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
+
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 @Composable
 fun GeneratorHome(
     layout: AppLayout,
-    status: String,
+
     active: Boolean,
     canToggle: Boolean,
     routeLabel: String,
     routes: List<String>,
     onRoute: (Int) -> Unit,
-    onSettings: () -> Unit,
     onToggle: () -> Unit,
     waveformLabel: String,
     waveforms: List<String>,
@@ -39,25 +38,29 @@ fun GeneratorHome(
     WavePage(
         title = "信号发生器",
         layout = layout,
-        headerMaxWidth = { if (usesTwoPane()) 1100.dp else layout.singleColumnMaxWidth },
-        actions = { WaveIconButton("设置", onSettings) { SettingsGearGlyph() } },
+        actions = {
+            WaveIconButton("波形选择，当前为$waveformLabel", { choosingWaveform = true }) {
+                SineGlyph(Modifier.size(24.dp))
+            }
+        },
     ) { headerHeight ->
         val density = LocalDensity.current
         var buttonHeight by remember { mutableStateOf(50.dp) }
-        val buttonBottom = 10.dp
-        val contentBottom = buttonHeight + buttonBottom + 14.dp
-        val twoPane = usesTwoPane()
+        val buttonBottom = layout.sectionSpacing
+        val twoPane = layout.twoPane
         val largeText = LocalDensity.current.fontScale > 1.2f
+        val actionArea = buttonHeight + buttonBottom
+        val compact = maxHeight - actionArea < 618.dp || largeText
+        val gap = layout.sectionSpacing
+        val contentBottom = actionArea + gap
         val contentHeight = (maxHeight - contentBottom).coerceAtLeast(0.dp)
-        val compact = contentHeight < 610.dp || largeText
-        val gap = if (compact) 6.dp else 8.dp
         val minimumWaveHeight = when {
             twoPane -> (contentHeight * 0.28f).coerceIn(56.dp, 210.dp)
             largeText -> 54.dp
             else -> 48.dp
         }
         Column(
-            Modifier.fillMaxSize().padding(horizontal = if (maxWidth < 360.dp) 12.dp else layout.horizontalPadding),
+            Modifier.fillMaxSize().padding(horizontal = layout.pageHorizontalPadding(maxWidth)),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.height(headerHeight))
@@ -70,20 +73,12 @@ fun GeneratorHome(
             }
             val signalCard: @Composable (Dp) -> Unit = { waveHeight ->
                 WaveCard(verticalPadding = 16.dp, spacing = 8.dp) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        WaveTonalButton(onClick = { choosingWaveform = true }) {
-                            SineGlyph()
-                            Spacer(Modifier.width(8.dp))
-                            Text("$waveformLabel  ›", fontWeight = FontWeight.Normal)
-                        }
-                        Spacer(Modifier.width(8.dp).weight(1f))
-                        StatusLabel(status, active)
-                    }
+
                     signal(waveHeight)
                 }
             }
             if (twoPane) {
-                Row(Modifier.weight(1f).widthIn(max = 1100.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(layout.columnGap)) {
+                Row(Modifier.weight(1f).widthIn(max = layout.pageMaxWidth).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(layout.columnGap)) {
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = contentBottom),
                         verticalArrangement = Arrangement.spacedBy(gap)) {
                         signalCard(minimumWaveHeight)
@@ -115,12 +110,14 @@ fun GeneratorHome(
                 }
             }
         }
-        OutputButton(
-            active, canToggle, onToggle,
-            Modifier.align(Alignment.BottomCenter)
-                .padding(start = 16.dp, end = 16.dp, bottom = buttonBottom)
-                .widthIn(max = layout.controlMaxWidth)
-                .onSizeChanged { buttonHeight = with(density) { it.height.toDp() } },
+        WavePrimaryAction(
+            label = if (active) "停止输出" else "▶  开始输出",
+            layout = layout,
+            onClick = onToggle,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            active = active,
+            enabled = canToggle,
+            onButtonModifier = Modifier.onSizeChanged { buttonHeight = with(density) { it.height.toDp() } },
         )
     }
     if (choosingWaveform) {
@@ -151,24 +148,5 @@ fun GeneratorHome(
             )
             advanced()
         }
-    }
-}
-
-private fun BoxWithConstraintsScope.usesTwoPane(): Boolean =
-    maxWidth >= 600.dp || (maxWidth >= 520.dp && maxWidth > maxHeight * 1.5f)
-
-@Composable
-private fun StatusLabel(status: String, active: Boolean) {
-    Text(status, style = MaterialTheme.typography.labelMedium,
-        color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
-@Composable
-private fun OutputButton(active: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    WaveButton(onClick, modifier.fillMaxWidth().heightIn(min = 50.dp), enabled = enabled,
-        colors = if (active) ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-            else ButtonDefaults.buttonColors(),
-    ) {
-        Text(if (active) "停止输出" else "▶  开始输出", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
     }
 }
