@@ -1,7 +1,6 @@
 package com.freqgen.ui
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -9,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -33,8 +31,7 @@ fun GeneratorWaveform(playing: Boolean, samples: FloatArray, frame: Int, height:
                     "上方左声道，下方右声道，均为零电平"
                 }
             }
-            .clip(AppShapes.panel)
-            .background(colors.surfaceContainer),
+            .wavePlotSurface(),
     ) {
         Column(Modifier.fillMaxHeight().padding(start = 8.dp, end = 6.dp)) {
             for ((label, color) in channels) {

@@ -1,4 +1,4 @@
-package com.freqgen.audio
+package com.freqgen.wav
 
 import java.io.File
 import java.io.IOException
@@ -6,15 +6,24 @@ import java.io.RandomAccessFile
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
-internal class WavRecording(private val destination: File) {
+class WavRecording(private val destination: File) {
     private val temporary = destination.resolveSibling("${destination.name}.partial")
-    private val bytes = ByteArray(8192)
+    private var bytes = ByteArray(8192)
     private var output: RandomAccessFile? = null
+    private var finished = false
+    private var rate: Int? = null
     private var writtenBytes = 0L
 
     fun append(samples: ShortArray, offset: Int, count: Int, sampleRate: Int) {
-        val file = output ?: openFile(sampleRate)
+        check(!finished)
+        require(sampleRate == 44100 || sampleRate == 48000)
+        require(rate == null || rate == sampleRate)
+        require(offset >= 0 && count in 0..(samples.size - offset) && count <= Int.MAX_VALUE / 2)
+        if (count == 0) return
+        rate = sampleRate
         val byteCount = count * 2
+        if (bytes.size < byteCount) bytes = ByteArray(byteCount)
+        val file = output ?: openFile(sampleRate)
         if (36 + writtenBytes + byteCount > 0xffff_ffffL) {
             throw IOException("录音已达到 WAV 文件大小上限")
         }
@@ -37,8 +46,10 @@ internal class WavRecording(private val destination: File) {
     }
 
     fun finish(keep: Boolean) {
+        if (finished) return
+        finished = true
+        val file = output ?: return
         try {
-            val file = output ?: return
             val hasAudio = keep && writtenBytes > 0
             file.use {
                 if (hasAudio) {
@@ -56,7 +67,27 @@ internal class WavRecording(private val destination: File) {
                 )
             }
         } finally {
-            temporary.delete()
+            if (!keep || writtenBytes == 0L) temporary.delete()
+        }
+    }
+
+    companion object {
+        /** Only recover our own unfinished PCM recordings, under the capture lock. */
+        fun recover(destination: File) {
+            val partial = destination.resolveSibling("${destination.name}.partial")
+            if (destination.exists()) throw IOException("同名录音已存在")
+            if (!partial.isFile) throw IOException("没有可恢复的录音")
+            RandomAccessFile(partial, "rw").use { file ->
+                readHeader(file, unfinished = true)
+                val size = (file.length() - 44) and -2L
+                if (size !in 2L..(0xffff_ffffL - 36)) throw IOException("录音数据长度无效")
+                file.setLength(44 + size)
+                file.seek(4)
+                file.writeInt(Integer.reverseBytes((36 + size).toInt()))
+                file.seek(40)
+                file.writeInt(Integer.reverseBytes(size.toInt()))
+            }
+            Files.move(partial.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE)
         }
     }
 

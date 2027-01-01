@@ -198,7 +198,6 @@ internal fun FreqGenApp() {
                     AppScreen.Main -> MainScreen(
                         layout = layout,
                         backgroundPlay = backgroundPlay,
-                        rememberParams = rememberParams,
 
                         ensureNotificationPermission = { ensureNotificationPermission() },
                     )
@@ -213,6 +212,7 @@ internal fun FreqGenApp() {
                         onRememberParamsChange = { enabled ->
                             rememberParams = enabled
                             settings.rememberParams = enabled
+                            if (enabled) settings.savePlan(context.engine.plan.value)
                         },
                         backgroundPlay = backgroundPlay,
                         onBackgroundPlayChange = { enabled ->

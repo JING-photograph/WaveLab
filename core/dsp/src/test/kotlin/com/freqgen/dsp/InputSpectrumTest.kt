@@ -8,6 +8,17 @@ import kotlin.math.sin
 
 class InputSpectrumTest {
     @Test
+    fun spectrumCarriesItsOwnFrequencyScale() {
+        val config = AnalysisConfig(48000, 8192)
+        val pcm = ShortArray(config.fftSize) { (16000 * sin(2 * PI * 256 * it / config.fftSize)).toInt().toShort() }
+        val frame = InputSpectrum(config).analyze(pcm)
+        assertEquals(1500f, frame.peakHz!!, 0.01f)
+        assertEquals(config.binHz * 256, frame.peakHz!!, 0f)
+        assertEquals(1920, frame.waveform.size)
+        assertTrue(runCatching { AnalysisConfig(48000, 3000) }.isFailure)
+    }
+
+    @Test
     fun measuresAnExactBinAtBothSampleRates() {
         for (rate in listOf(44100, 48000)) {
             val pcm = ShortArray(4096) { (16384 * sin(2 * PI * 100 * it / 4096)).roundToInt().toShort() }

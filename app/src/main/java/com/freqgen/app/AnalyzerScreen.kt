@@ -3,13 +3,11 @@ package com.freqgen.app
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.media.AudioManager
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 
 import androidx.compose.material3.MaterialTheme
@@ -17,8 +15,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 
 import androidx.compose.ui.unit.Dp
@@ -26,12 +22,14 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import com.freqgen.audio.MicrophoneCapture
-import com.freqgen.audio.MicrophoneFrame
 import com.freqgen.audio.Session
 import com.freqgen.audio.Stage
 import com.freqgen.dsp.InputFrame
+import com.freqgen.dsp.AnalysisConfig
 import com.freqgen.ui.AppLayout
+import com.freqgen.ui.SpectrumTrace
+import com.freqgen.ui.SpectrumFrequencyAxis
+import com.freqgen.ui.WaveformTrace
 import com.freqgen.ui.WavePrimaryAction
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.stateDescription
@@ -45,13 +43,7 @@ import com.freqgen.ui.RecordGlyph
 import com.freqgen.ui.WaveIconButton
 import com.freqgen.ui.WavePage
 import com.freqgen.ui.WaveTextButton
-import java.io.File
-import java.io.IOException
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import java.util.concurrent.atomic.AtomicReference
-import kotlinx.coroutines.withContext
-import kotlin.math.ln
+import com.freqgen.ui.wavePlotSurface
 import kotlin.math.roundToInt
 
 @Composable
@@ -75,31 +67,30 @@ internal fun AnalyzerScreen(
 ) {
     val context = LocalContext.current
     val activity = context as ComponentActivity
-    var running by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val capture = remember(scope) { CaptureController(context.applicationContext as FreqGenApplication, scope) }
+    val stage = capture.stage
+    val recording = stage == CaptureStage.Recording
+    val ready = recording || stage == CaptureStage.Monitoring
+    val running = ready || stage == CaptureStage.Starting
+    val latest = capture.latest
+    val error = capture.error
     var requesting by remember { mutableStateOf(false) }
     var requestedHere by remember { mutableStateOf(false) }
     var denied by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var latest by remember { mutableStateOf<MicrophoneFrame?>(null) }
-    val recordingTarget = remember { AtomicReference<File?>(null) }
-    var recording by remember { mutableStateOf(false) }
-    var captureActive by remember { mutableStateOf(false) }
-    var ready by remember { mutableStateOf(false) }
     val permission = Manifest.permission.RECORD_AUDIO
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (requesting) {
             denied = !granted
-            running = granted && activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+            if (granted && activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) capture.start()
         }
         requesting = false
     }
     val openSettings = denied && requestedHere && !activity.shouldShowRequestPermissionRationale(permission)
     fun startCapture() {
-        error = null
-        latest = null
         denied = false
         if (ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED) {
-            running = true
+            capture.start()
         } else {
             requesting = true
             requestedHere = true
@@ -109,61 +100,21 @@ internal fun AnalyzerScreen(
     DisposableEffect(activity) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_STOP) {
-                running = false
+                capture.stop()
                 requesting = false
             }
         }
         activity.lifecycle.addObserver(observer)
         onDispose { activity.lifecycle.removeObserver(observer) }
     }
-    LaunchedEffect(running) {
-        if (!running) return@LaunchedEffect
-        captureActive = true
-        ready = false
-        try {
-            MicrophoneCapture.collect(context.getSystemService(AudioManager::class.java), recordingTarget::get) { frame ->
-                withContext(Dispatchers.Main.immediate) {
-                    latest = frame
-                    ready = true
-                }
-            }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (failure: IOException) {
-            error = failure.message ?: "无法保存录音"
-            running = false
-        } catch (failure: IllegalStateException) {
-            error = failure.message ?: "无法读取麦克风"
-            latest = null
-            running = false
-        } catch (_: RuntimeException) {
-            error = "无法读取麦克风，请重试"
-            latest = null
-            running = false
-        } finally {
-            recordingTarget.set(null)
-            recording = false
-            ready = false
-            captureActive = false
-        }
-    }
-
-    val canStart = !running && !requesting && !captureActive
+    val canStart = stage == CaptureStage.Idle && !requesting
     WavePage("音频分析仪", layout, actions = {
         actions()
         if (running) {
             WaveIconButton(
                 label = if (recording) "停止录制" else "开始录制",
                 enabled = ready,
-                onClick = {
-                    if (recording) {
-                        recordingTarget.set(null)
-                        recording = false
-                    } else {
-                        recordingTarget.set(newRecordingFile(context.noBackupFilesDir))
-                        recording = true
-                    }
-                },
+                onClick = capture::toggleRecording,
             ) { RecordGlyph(recording, Modifier.size(24.dp)) }
         } else {
             WaveIconButton("录音列表", onOpenRecordings, enabled = canStart) {
@@ -176,7 +127,7 @@ internal fun AnalyzerScreen(
         val status = when {
             error != null -> error.orEmpty()
             denied -> "需要麦克风权限才能采集"
-            !running && captureActive -> "正在结束采集"
+            stage == CaptureStage.Stopping -> "正在结束采集"
             running && recording && frame != null -> "录制中 · 单声道 · ${frame.sampleRate} Hz"
             !running && frame == null -> "音频仅在本机实时分析"
             frame == null -> "正在连接麦克风"
@@ -187,7 +138,7 @@ internal fun AnalyzerScreen(
             WavePrimaryAction(
                 label = when {
                     requesting -> "等待授权"
-                    !running && captureActive -> "正在结束采集"
+                    stage == CaptureStage.Stopping -> "正在结束采集"
                     running && latest == null -> "取消启动"
                     running -> "停止采集"
                     openSettings -> "打开应用设置"
@@ -197,7 +148,7 @@ internal fun AnalyzerScreen(
                 active = running,
                 onClick = {
                     when {
-                        running -> running = false
+                        running -> capture.stop()
                         openSettings && ContextCompat.checkSelfPermission(context, permission) != PackageManager.PERMISSION_GRANTED ->
                             context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                             Uri.fromParts("package", context.packageName, null)))
@@ -216,7 +167,8 @@ internal fun BoxWithConstraintsScope.AnalyzerPanels(
     headerHeight: Dp,
     frame: InputFrame?,
     status: String,
-    waveformTitle: String = "输入波形 · 40 ms",
+    waveformTitle: String = "输入波形 · ${AnalysisConfig.WAVEFORM_MS} ms",
+    waveformControls: (@Composable ColumnScope.() -> Unit)? = null,
     footer: @Composable ColumnScope.() -> Unit,
 ) {
     val horizontalPadding = layout.pageHorizontalPadding(maxWidth)
@@ -245,14 +197,20 @@ internal fun BoxWithConstraintsScope.AnalyzerPanels(
     val waveformCard: @Composable () -> Unit = {
         WaveCard(verticalPadding = cardPadding, spacing = 4.dp) {
             Text(waveformTitle, fontWeight = FontWeight.SemiBold)
-            Trace(frame?.waveform, false, frame?.sampleRate ?: 48000, Modifier.weight(1f))
+            WaveformTrace(
+                frame?.waveform,
+                Modifier.weight(1f).fillMaxWidth().wavePlotSurface().padding(8.dp),
+            )
+            waveformControls?.invoke(this)
         }
     }
     val spectrumCard: @Composable () -> Unit = {
         WaveCard(verticalPadding = cardPadding, spacing = 4.dp) {
             Text("频谱 · 峰值 ${frame?.peakHz?.roundToInt()?.let { "$it Hz" } ?: "—"}", fontWeight = FontWeight.SemiBold)
-            Trace(frame?.spectrum, true, frame?.sampleRate ?: 48000, Modifier.weight(1f))
-            SpectrumFrequencyAxis()
+            Column(Modifier.weight(1f).fillMaxWidth().wavePlotSurface().padding(8.dp)) {
+                SpectrumTrace(frame?.spectrum, frame?.config?.binHz ?: 0f, Modifier.weight(1f))
+                SpectrumFrequencyAxis()
+            }
         }
     }
 
@@ -263,81 +221,24 @@ internal fun BoxWithConstraintsScope.AnalyzerPanels(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val charts = Modifier.weight(1f).fillMaxWidth().padding(horizontal = horizontalPadding)
-        if (layout.twoPane) {
-            Row(charts, horizontalArrangement = Arrangement.spacedBy(layout.columnGap)) {
-                Column(Modifier.weight(1f).fillMaxHeight(),
-                    verticalArrangement = Arrangement.spacedBy(cardSpacing)) {
-                    inputCard()
-                    Box(Modifier.weight(1f)) { waveformCard() }
+        val spectrumWeight = if (waveformControls == null) 1.15f else 1f
+        val waveformWeight = if (waveformControls == null) 0.85f else 1.4f
+        Column(charts, verticalArrangement = Arrangement.spacedBy(cardSpacing)) {
+            if (layout.twoPane) {
+                Row(Modifier.weight(spectrumWeight), horizontalArrangement = Arrangement.spacedBy(layout.columnGap)) {
+                    Box(Modifier.weight(1f)) { inputCard() }
+                    Box(Modifier.weight(1f).fillMaxHeight()) { spectrumCard() }
                 }
-                Box(Modifier.weight(1f).fillMaxHeight()) { spectrumCard() }
-            }
-        } else {
-            Column(charts, verticalArrangement = Arrangement.spacedBy(cardSpacing)) {
+            } else {
                 inputCard()
-                Box(Modifier.weight(0.85f)) { waveformCard() }
-                Box(Modifier.weight(1.15f)) { spectrumCard() }
+                Box(Modifier.weight(spectrumWeight)) { spectrumCard() }
             }
+            Box(Modifier.weight(waveformWeight)) { waveformCard() }
         }
         Spacer(Modifier.height(cardSpacing))
         footer()
     }
 }
 
-private const val spectrumMinHz = 20f
-private const val spectrumMaxHz = 20_000f
-private val spectrumTicks = listOf(20f to "20 Hz", 1000f to "1 kHz", 20_000f to "20 kHz")
-
-private fun spectrumPosition(hz: Float): Float =
-    ln(hz / spectrumMinHz) / ln(spectrumMaxHz / spectrumMinHz)
-
-@Composable
-private fun SpectrumFrequencyAxis() {
-    Layout(
-        content = {
-            spectrumTicks.forEach { (_, label) ->
-                Text(label, style = MaterialTheme.typography.bodySmall, maxLines = 1)
-            }
-        },
-        modifier = Modifier.fillMaxWidth(),
-    ) { measurables, constraints ->
-        val width = constraints.maxWidth
-        val labels = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
-        val height = labels.maxOf { it.height }.coerceIn(constraints.minHeight, constraints.maxHeight)
-        layout(width, height) {
-            labels.forEachIndexed { index, label ->
-                val tick = (spectrumPosition(spectrumTicks[index].first) * width).roundToInt()
-                val left = (tick - label.width / 2).coerceIn(0, width - label.width)
-                label.place(left, 0)
-            }
-        }
-    }
-}
-
 private fun level(value: Float?) =
     if (value != null && value.isFinite()) "%.1f dBFS".format(value) else "— dBFS"
-
-@Composable
-private fun Trace(values: FloatArray?, spectrum: Boolean, rate: Int, modifier: Modifier) {
-    val tint = MaterialTheme.colorScheme.primary
-    val grid = MaterialTheme.colorScheme.outlineVariant
-    Canvas(modifier.fillMaxWidth()) {
-        val baseline = if (spectrum) size.height else size.height / 2
-        drawLine(grid, Offset(0f, baseline), Offset(size.width, baseline))
-        if (spectrum) {
-            val x = spectrumPosition(1000f) * size.width
-            drawLine(grid, Offset(x, 0f), Offset(x, baseline))
-        }
-        if (values == null) return@Canvas
-        var previous: Offset? = null
-        for (index in values.indices) {
-            val frequency = index.toFloat() * rate / 4096
-            if (spectrum && frequency !in spectrumMinHz..spectrumMaxHz) continue
-            val x = if (spectrum) spectrumPosition(frequency) else index / values.lastIndex.toFloat()
-            val y = if (spectrum) -values[index].coerceIn(-100f, 0f) / 100f else (1 - values[index]) / 2
-            val point = Offset(x * size.width, y * size.height)
-            previous?.let { drawLine(tint, it, point, strokeWidth = 1.5.dp.toPx()) }
-            previous = point
-        }
-    }
-}

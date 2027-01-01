@@ -8,7 +8,8 @@ import android.media.MediaRecorder
 import android.os.Build
 import android.os.SystemClock
 import com.freqgen.dsp.InputFrame
-import com.freqgen.dsp.InputSpectrum
+import com.freqgen.dsp.AnalysisConfig
+import com.freqgen.wav.WavRecording
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -24,13 +25,19 @@ data class MicrophoneFrame(val inputName: String, val frame: InputFrame)
 object MicrophoneCapture {
     private val inputLock = Mutex()
 
-    suspend fun removeInterruptedRecordings(directory: File) = withContext(Dispatchers.IO) {
+    suspend fun recoverInterruptedRecordings(directory: File): Int = withContext(Dispatchers.IO) {
         inputLock.withLock {
+            var failed = 0
             directory.listFiles()?.forEach { file ->
                 if (file.isFile && file.name.startsWith("WaveLab-") && file.name.endsWith(".wav.partial")) {
-                    file.delete()
+                    try {
+                        WavRecording.recover(file.resolveSibling(file.name.removeSuffix(".partial")))
+                    } catch (_: IOException) {
+                        failed++
+                    }
                 }
             }
+            failed
         }
     }
 
@@ -56,74 +63,68 @@ object MicrophoneCapture {
                     if (candidate.state == AudioRecord.STATE_INITIALIZED) candidate
                     else { candidate.release(); null }
                 } ?: error("无法连接麦克风")
-                var recording: WavRecording? = null
-                var destination: File? = null
                 try {
                     currentCoroutineContext().ensureActive()
                     record.startRecording()
                     check(record.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "无法启动录音" }
-                    val analyzer = InputSpectrum(record.sampleRate)
-                    val window = ShortArray(4096)
-                    var filled = 0
-                    var lastRead = SystemClock.elapsedRealtime()
-                    var lastFrame = 0L
-                    var inputId: Int? = null
-                    while (true) {
-                        currentCoroutineContext().ensureActive()
-                        val target = recordingTarget()
-                        if (target != destination) {
-                            val completed = recording
-                            recording = null
-                            completed?.finish(keep = true)
-                            destination = target
-                            recording = target?.let(::WavRecording)
-                        }
-                        val device = record.routedDevice
-                        check(inputId == null || device?.id == inputId) { "输入设备已变化，请重新采集" }
-                        if (inputId == null && device != null) {
-                            inputId = device.id
-                            filled = 0
-                        }
-                        if (Build.VERSION.SDK_INT >= 29) {
-                            check(record.activeRecordingConfiguration?.isClientSilenced != true) {
-                                "系统已暂停麦克风输入"
-                            }
-                        }
-                        val count = record.read(window, filled, window.size - filled, AudioRecord.READ_NON_BLOCKING)
-                        check(count >= 0) { "无法读取麦克风，请重试" }
-                        val now = SystemClock.elapsedRealtime()
-                        if (count == 0) {
-                            check(now - lastRead < 1000) { "麦克风输入超时，请重试" }
-                            delay(5)
-                            continue
-                        }
-                        lastRead = now
+                    val config = AnalysisConfig(record.sampleRate)
+                    val pipeline = CapturePipeline(config)
+                    pipeline.run(onFrame) {
                         try {
-                            recording?.append(window, filled, count, record.sampleRate)
-                        } catch (failure: IOException) {
-                            throw IOException("录音已中断：${failure.message ?: "无法写入文件"}", failure)
-                        }
-                        filled += count
-                        if (filled == window.size) {
-                            if (now - lastFrame >= 50) {
-                                onFrame(MicrophoneFrame(device?.productName?.toString() ?: "系统默认输入", analyzer.analyze(window)))
-                                lastFrame = now
-                            }
-                            window.copyInto(window, endIndex = window.size, startIndex = 2048)
-                            filled = 2048
+                            readInput(record, config, pipeline, recordingTarget)
+                        } finally {
+                            if (record.recordingState == AudioRecord.RECORDSTATE_RECORDING) record.stop()
                         }
                     }
                 } finally {
-                    try {
-                        try {
-                            if (record.recordingState == AudioRecord.RECORDSTATE_RECORDING) record.stop()
-                        } finally {
-                            record.release()
-                        }
-                    } finally {
-                        recording?.finish(keep = true)
-                    }
+                    record.release()
                 }
+            }
+        }
+    }
+
+    private suspend fun readInput(
+        record: AudioRecord,
+        config: AnalysisConfig,
+        pipeline: CapturePipeline,
+        recordingTarget: () -> File?,
+    ) {
+        val window = ShortArray(config.fftSize)
+        var filled = 0
+        var lastRead = SystemClock.elapsedRealtime()
+        var lastFrame = 0L
+        var inputId: Int? = null
+        while (true) {
+            currentCoroutineContext().ensureActive()
+            val device = record.routedDevice
+            check(inputId == null || device?.id == inputId) { "输入设备已变化，请重新采集" }
+            if (inputId == null && device != null) {
+                inputId = device.id
+                filled = 0
+            }
+            if (Build.VERSION.SDK_INT >= 29) {
+                check(record.activeRecordingConfiguration?.isClientSilenced != true) {
+                    "系统已暂停麦克风输入"
+                }
+            }
+            val count = record.read(window, filled, window.size - filled, AudioRecord.READ_NON_BLOCKING)
+            check(count >= 0) { "无法读取麦克风，请重试" }
+            val now = SystemClock.elapsedRealtime()
+            if (count == 0) {
+                check(now - lastRead < 1000) { "麦克风输入超时，请重试" }
+                delay(5)
+                continue
+            }
+            lastRead = now
+            pipeline.record(recordingTarget(), window, filled, count)
+            filled += count
+            if (filled == window.size) {
+                if (now - lastFrame >= 50) {
+                    pipeline.analyze(device?.productName?.toString() ?: "系统默认输入", window)
+                    lastFrame = now
+                }
+                window.copyInto(window, startIndex = config.hopSize)
+                filled = window.size - config.hopSize
             }
         }
     }

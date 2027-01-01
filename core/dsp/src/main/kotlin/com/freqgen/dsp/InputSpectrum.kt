@@ -2,18 +2,42 @@ package com.freqgen.dsp
 
 import kotlin.math.*
 
+data class AnalysisConfig(val sampleRate: Int, val fftSize: Int = 4096) {
+    init {
+        require(sampleRate == 44100 || sampleRate == 48000)
+        require(fftSize in 2048..65536 && fftSize.countOneBits() == 1)
+    }
+    val binHz = sampleRate.toFloat() / fftSize
+    val hopSize = fftSize / 2
+    val waveformSamples = sampleRate * WAVEFORM_MS / 1000
+
+    companion object { const val WAVEFORM_MS = 40 }
+}
+
 data class InputFrame(
-    val sampleRate: Int,
+    val config: AnalysisConfig,
     val waveform: FloatArray,
     val spectrum: FloatArray,
     val rms: Float,
     val peak: Float,
     val clipped: Boolean,
     val peakHz: Float?,
-)
+) {
+    val sampleRate get() = config.sampleRate
+}
 
-class InputSpectrum(private val rate: Int) {
-    private val size = 4096
+/** Mutable FFT workspace. Use one instance per analysis worker. */
+class InputSpectrum(private val config: AnalysisConfig) {
+    constructor(rate: Int) : this(AnalysisConfig(rate))
+
+    private val rate = config.sampleRate
+    private val size = config.fftSize
+    private val reverse = IntArray(size) { Integer.reverse(it) ushr (32 - size.countTrailingZeroBits()) }
+    private val cosines = DoubleArray(size / 2) { cos(-2 * PI * it / size) }
+    private val sines = DoubleArray(size / 2) { sin(-2 * PI * it / size) }
+    private val low = ceil(20.0 * size / rate).toInt()
+    private val high = min(size / 2 - 1, 20000 * size / rate)
+    private val noiseBins = FloatArray(high - low + 1)
     private val window = DoubleArray(size) { 0.5 - 0.5 * cos(2 * PI * it / size) }
     private val gain = window.sum()
     private val real = DoubleArray(size)
@@ -25,7 +49,7 @@ class InputSpectrum(private val rate: Int) {
         var peak = 0.0
         var fullScale = 0
         for (i in pcm.indices) {
-            val reversed = Integer.reverse(i) ushr 20
+            val reversed = reverse[i]
             val sample = pcm[i] / 32768.0
             real[reversed] = sample * window[i]
             imaginary[reversed] = 0.0
@@ -37,9 +61,9 @@ class InputSpectrum(private val rate: Int) {
         while (width <= size) {
             val half = width / 2
             for (j in 0 until half) {
-                val angle = -2 * PI * j / width
-                val cosine = cos(angle)
-                val sine = sin(angle)
+                val index = j * (size / width)
+                val cosine = cosines[index]
+                val sine = sines[index]
                 for (even in j until size step width) {
                     val odd = even + half
                     val r = real[odd] * cosine - imaginary[odd] * sine
@@ -56,18 +80,21 @@ class InputSpectrum(private val rate: Int) {
             val scale = if (bin == 0 || bin == size / 2) 1.0 else sqrt(2.0)
             db(hypot(real[bin], imaginary[bin]) * scale / gain)
         }
-        val low = ceil(20.0 * size / rate).toInt()
-        val high = min(size / 2 - 1, 20000 * size / rate)
-        val floor = spectrum.sliceArray(low..high).apply { sort() }.let { it[it.size / 2] }
-        val strongest = (low..high).filter {
-            spectrum[it] > max(-90f, floor + 12f) &&
-                spectrum[it] >= spectrum[it - 1] && spectrum[it] > spectrum[it + 1]
-        }.maxByOrNull { spectrum[it] }
-        val waveSize = (rate * 0.04).roundToInt()
+        spectrum.copyInto(noiseBins, startIndex = low, endIndex = high + 1)
+        noiseBins.sort()
+        val threshold = max(-90f, noiseBins[noiseBins.size / 2] + 12f)
+        var strongest = -1
+        for (i in low..high) {
+            if (spectrum[i] > threshold && spectrum[i] >= spectrum[i - 1] &&
+                spectrum[i] > spectrum[i + 1] && (strongest < 0 || spectrum[i] > spectrum[strongest])) {
+                strongest = i
+            }
+        }
+        val waveSize = config.waveformSamples
         return InputFrame(
-            rate, FloatArray(waveSize) { pcm[size - waveSize + it] / 32768f }, spectrum,
+            config, FloatArray(waveSize) { pcm[size - waveSize + it] / 32768f }, spectrum,
             db(sqrt(energy / size)), db(peak), fullScale >= 2,
-            strongest?.let { it * rate.toFloat() / size },
+            if (strongest < 0) null else strongest * config.binHz,
         )
     }
 

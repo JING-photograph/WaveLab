@@ -11,6 +11,7 @@ internal val Context.engine: AudioEngine
 /** Only user actions can start playback. The service attaches to an existing session. */
 object Playback {
     fun start(context: Context, expected: Long) {
+        if (!(context.applicationContext as FreqGenApplication).sessions.canGenerate) return
         val engine = context.engine
         if (engine.session.value.id != expected) return
         engine.start(expected)

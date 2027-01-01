@@ -30,7 +30,6 @@ import kotlin.math.roundToInt
 internal fun MainScreen(
     layout: AppLayout,
     backgroundPlay: Boolean,
-    rememberParams: Boolean,
 
     ensureNotificationPermission: () -> Unit,
 ) {
@@ -47,11 +46,6 @@ internal fun MainScreen(
     var frequencyOpen by remember { mutableStateOf(false) }
     var sweepOpen by remember { mutableStateOf(false) }
     var presetsOpen by rememberSaveable { mutableStateOf(false) }
-    val settings = remember { AppSettings(context) }
-
-    DisposableEffect(rememberParams) {
-        onDispose { if (rememberParams) settings.savePlan(engine.plan.value) }
-    }
 
     fun update(c: Channel, glide: Boolean = false) {
         val current = engine.plan.value
@@ -60,7 +54,6 @@ internal fun MainScreen(
         else current.copy(left = adjusted, route = if (c.noise && current.route == Route.PHASE)
             Route.LINKED else current.route)
         engine.configure(next, glide)
-        if (!glide && c.hz != channel.hz) settings.savePlan(next)
     }
 
     fun frequency(hz: Double, glide: Boolean) {
@@ -155,7 +148,6 @@ internal fun MainScreen(
                     val applied = engine.plan.value == preset.plan
                     if (applied) {
                         right = false
-                        settings.savePlan(preset.plan)
                         presetsOpen = false
                     }
                     applied

@@ -16,4 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "freqgen"
 include(":app")
-include(":core:dsp", ":core:audio", ":ui")
+include(":core:dsp", ":core:wav", ":core:audio", ":ui")

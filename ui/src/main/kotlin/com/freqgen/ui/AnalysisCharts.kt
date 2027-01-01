@@ -1,0 +1,79 @@
+package com.freqgen.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.dp
+import kotlin.math.ln
+import kotlin.math.roundToInt
+
+@Composable
+fun WaveformTrace(samples: FloatArray?, modifier: Modifier = Modifier) {
+    Trace(samples, false, 0f, modifier)
+}
+
+/** Linear FFT bins in dBFS, displayed on a logarithmic frequency axis. */
+@Composable
+fun SpectrumTrace(levels: FloatArray?, binHz: Float, modifier: Modifier = Modifier) {
+    Trace(levels, true, binHz, modifier)
+}
+
+private const val spectrumMinHz = 20f
+private const val spectrumMaxHz = 20_000f
+private val spectrumTicks = listOf(20f to "20 Hz", 1000f to "1 kHz", 20_000f to "20 kHz")
+
+private fun spectrumPosition(hz: Float): Float =
+    ln(hz / spectrumMinHz) / ln(spectrumMaxHz / spectrumMinHz)
+
+@Composable
+fun SpectrumFrequencyAxis() {
+    Layout(
+        content = {
+            spectrumTicks.forEach { (_, label) ->
+                Text(label, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+            }
+        },
+        modifier = Modifier.fillMaxWidth(),
+    ) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val labels = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
+        val height = labels.maxOf { it.height }.coerceIn(constraints.minHeight, constraints.maxHeight)
+        layout(width, height) {
+            labels.forEachIndexed { index, label ->
+                val tick = (spectrumPosition(spectrumTicks[index].first) * width).roundToInt()
+                val left = (tick - label.width / 2).coerceIn(0, width - label.width)
+                label.place(left, 0)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Trace(values: FloatArray?, spectrum: Boolean, binHz: Float, modifier: Modifier) {
+    val tint = MaterialTheme.colorScheme.primary
+    val grid = MaterialTheme.colorScheme.outlineVariant
+    Canvas(modifier.fillMaxWidth()) {
+        val baseline = if (spectrum) size.height else size.height / 2
+        drawLine(grid, Offset(0f, baseline), Offset(size.width, baseline))
+        if (spectrum) {
+            val x = spectrumPosition(1000f) * size.width
+            drawLine(grid, Offset(x, 0f), Offset(x, baseline))
+        }
+        if (values == null || values.size < 2) return@Canvas
+        var previous: Offset? = null
+        for (index in values.indices) {
+            val frequency = index * binHz
+            if (spectrum && frequency !in spectrumMinHz..spectrumMaxHz) continue
+            val x = if (spectrum) spectrumPosition(frequency) else index / values.lastIndex.toFloat()
+            val y = if (spectrum) -values[index].coerceIn(-100f, 0f) / 100f else (1 - values[index]) / 2
+            val point = Offset(x * size.width, y * size.height)
+            previous?.let { drawLine(tint, it, point, strokeWidth = 1.5.dp.toPx()) }
+            previous = point
+        }
+    }
+}

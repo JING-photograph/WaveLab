@@ -1,6 +1,7 @@
 package com.freqgen.app
 
 import com.freqgen.audio.AudioEngine
+import com.freqgen.audio.AudioSessionCoordinator
 import com.freqgen.audio.Stage
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.collectLatest
@@ -14,6 +15,8 @@ import android.provider.Settings
 
 class FreqGenApplication : Application() {
     val audio by lazy { AudioEngine(this) }
+    internal val sessions = AudioSessionCoordinator()
+    internal val recordings by lazy { RecordingRepository(this) }
     internal val presets by lazy { SignalPresetRepository(filesDir) }
     private val mainHandler = Handler(Looper.getMainLooper())
     private val iconConfigObserver = object : ContentObserver(mainHandler) {
