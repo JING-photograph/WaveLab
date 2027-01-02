@@ -34,7 +34,6 @@ import com.freqgen.ui.AppLayout
 import com.freqgen.ui.AutoThemeGlyph
 import com.freqgen.ui.ChoiceSheet
 import com.freqgen.ui.WaveSegmentedControl
-import com.freqgen.ui.HistoryGlyph
 import com.freqgen.ui.MoonGlyph
 import com.freqgen.ui.PlayGlyph
 import com.freqgen.ui.ScreenGlyph
@@ -42,11 +41,10 @@ import com.freqgen.ui.SettingsPage
 import com.freqgen.ui.SunGlyph
 import com.freqgen.ui.WaveButton
 import com.freqgen.ui.WaveCardSurface
-import com.freqgen.ui.WaveActionSheet
+import com.freqgen.ui.HistoryGlyph
 import com.freqgen.ui.WaveSectionTitle
 import com.freqgen.ui.WaveSwitchRow
 import com.freqgen.ui.WaveTextButton
-import java.util.Locale
 
 @Composable
 fun SettingsScreen(
@@ -77,7 +75,7 @@ fun SettingsScreen(
         runCatching { context.startActivity(intent) }
     }
 
-    val checking = UpdateManager.checking
+    val checking = UpdateManager.manualChecking
     val result = UpdateManager.result
     val downloading = UpdateManager.downloading
     val downloadPercent = UpdateManager.percent
@@ -161,6 +159,13 @@ fun SettingsScreen(
         WaveSectionTitle("版本更新")
         WaveCardSurface(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp)) {
+                WaveSwitchRow(
+                    title = "自动检查更新",
+                    checked = UpdateManager.automatic,
+                    onChange = UpdateManager::setAutomatic,
+                    icon = { HistoryGlyph() },
+                )
+                WaveDivider(10.dp)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(
@@ -213,7 +218,10 @@ fun SettingsScreen(
 
                     available != null -> {
                         Spacer(Modifier.height(8.dp))
-                        WaveButton(onClick = { UpdateManager.startDownload(context, available.info) }) {
+                        WaveButton(
+                            onClick = { UpdateManager.startDownload(context, available.info) },
+                            enabled = !UpdateManager.checking && (available.info.apkAssetId != null || available.info.apkDownloadUrl != null),
+                        ) {
                             Text("下载更新")
                         }
                     }
@@ -272,25 +280,5 @@ fun SettingsScreen(
             },
             onDismiss = { showSpectrumAxis = false },
         )
-    }
-
-    val notesInfo = result as? UpdateResult.Available
-    if (UpdateManager.showNotes && notesInfo != null) {
-        val info = notesInfo.info
-        WaveActionSheet(
-            onDismissRequest = { UpdateManager.dismissNotes() },
-            title = "发现新版本 ${info.latestVersion}",
-            confirmLabel = "下载并安装",
-            onConfirm = { UpdateManager.startDownload(context, info) },
-            dismissLabel = "稍后",
-        ) {
-            val sizeText = if (info.apkSize > 0) {
-                String.format(Locale.US, "安装包 %.1f MB", info.apkSize / 1048576.0)
-            } else {
-                "未找到 APK 附件"
-            }
-            Text(sizeText, color = cs.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-            Text(info.body.ifBlank { "前往发布页查看更新内容。" })
-        }
     }
 }

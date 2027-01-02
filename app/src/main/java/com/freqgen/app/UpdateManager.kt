@@ -1,31 +1,27 @@
 package com.freqgen.app
 
-import android.app.Activity
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageInfo
-import android.content.pm.PackageManager
-import android.net.Uri
-import android.os.Build
-import android.os.Handler
-import android.os.Looper
-import android.provider.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.core.content.FileProvider
-import androidx.core.content.pm.PackageInfoCompat
-import org.json.JSONObject
 import java.io.File
-import java.io.FileOutputStream
-import java.net.HttpURLConnection
-import java.net.URL
-import java.security.MessageDigest
-import java.util.concurrent.Executors
-import kotlin.math.max
 
+/** All commands and network callbacks run on the main thread. */
 object UpdateManager {
+    private lateinit var preferences: UpdatePreferences
+    private var policy by mutableStateOf(UpdatePolicy())
+    private var cached by mutableStateOf<UpdateInfo?>(null)
+    private var manual by mutableStateOf(false)
+    val manualChecking get() = checking && manual
+    val automatic get() = policy.enabled
+    val badge get() = cached?.let { policy.showBadge(it.latestVersion) } == true
+    var pending by mutableStateOf<UpdateInfo?>(null)
+        private set
+    var prompt by mutableStateOf<UpdateInfo?>(null)
+        private set
+    var manualPrompt by mutableStateOf(false)
+        private set
     var checking by mutableStateOf(false)
         private set
     var result by mutableStateOf<UpdateResult?>(null)
@@ -38,30 +34,90 @@ object UpdateManager {
         private set
     var installHint by mutableStateOf<String?>(null)
         private set
-    var showNotes by mutableStateOf(false)
-        private set
+
+    fun initialize(context: Context) {
+        preferences = UpdatePreferences(context)
+        policy = preferences.policy()
+        cached = preferences.cached()
+        result = cached?.let { UpdateResult.Available(it) }
+    }
+
+    private fun persist(next: UpdatePolicy) {
+        policy = next
+        preferences.save(next, cached)
+    }
+
+    fun setAutomatic(enabled: Boolean) {
+        persist(policy.copy(enabled = enabled))
+        if (!enabled && !manualPrompt) pending = null
+    }
+
+    fun checkAutomatically() {
+        if (!automatic || checking || downloading || downloaded != null || prompt != null || pending != null) return
+        val now = System.currentTimeMillis()
+        if (policy.checkDue(now)) checkRelease()
+        else if (!policy.failed) cached?.let { offer(it) }
+    }
 
     fun startCheck() {
-        if (checking || downloading) return
+        if (downloading) return
+        manual = true
+        pending = null
+        // A manual request during a silent check takes over its result.
+        if (!checking) checkRelease()
+    }
+
+    private fun checkRelease() {
         checking = true
-        result = null
-        downloaded = null
-        installHint = null
-        showNotes = false
-        UpdateChecker.check { r ->
+        UpdateChecker.check { response ->
             checking = false
-            result = r
-            showNotes = r is UpdateResult.Available
+            val requested = manual
+            manual = false
+            if (!requested && !automatic) return@check
+            val now = System.currentTimeMillis()
+            val failed = response is UpdateResult.Failed || response == UpdateResult.NoSource
+            if (!failed) {
+                val next = (response as? UpdateResult.Available)?.info
+                if (next?.latestVersion != cached?.latestVersion) {
+                    downloaded = null
+                    installHint = null
+                }
+                cached = next
+            }
+            persist(policy.copy(checkedAt = now, failed = failed))
+            if (requested || response is UpdateResult.Available) result = response
+            else if (!failed) result = null
+            if (response is UpdateResult.Available && downloaded == null) {
+                offer(response.info, requested)
+            }
         }
     }
 
-    fun dismissNotes() {
-        showNotes = false
+    private fun offer(info: UpdateInfo, requested: Boolean = false) {
+        if (!requested && (!policy.reminderDue(info.latestVersion) || info.apkAssetId == null)) return
+        manualPrompt = requested
+        pending = info
+    }
+
+    fun present() {
+        val info = pending ?: return
+        pending = null
+        prompt = info
+        // Record display, not detection. A process restart must not show the same sheet again.
+        persist(policy.copy(reminded = info.latestVersion))
+    }
+
+    fun dismissNotes(ignore: Boolean = false) {
+        val info = prompt ?: return
+        prompt = null
+        if (ignore) persist(policy.copy(ignored = info.latestVersion))
     }
 
     fun startDownload(context: Context, info: UpdateInfo) {
-        if (downloading) return
-        showNotes = false
+        if (downloading || checking) return
+        prompt = null
+        pending = null
+        persist(policy.copy(reminded = info.latestVersion))
         downloading = true
         percent = 0
         installHint = null

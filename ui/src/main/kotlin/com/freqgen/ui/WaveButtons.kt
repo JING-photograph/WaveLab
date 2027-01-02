@@ -7,6 +7,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 
 @Composable
@@ -48,6 +50,24 @@ fun WaveButton(
         enabled = enabled,
         shape = shape,
         colors = colors,
+        content = content,
+    )
+}
+
+@Composable
+fun WaveSecondaryButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    WaveButton(
+        onClick = onClick,
+        modifier = modifier,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (colors.surface.luminance() > 0.5f) Color.White else generatorControlFill(),
+            contentColor = colors.onSurface,
+        ),
         content = content,
     )
 }

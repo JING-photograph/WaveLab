@@ -10,7 +10,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,12 +29,7 @@ import com.freqgen.ui.SpectrumTrace
 import com.freqgen.ui.SpectrumFrequencyAxis
 import com.freqgen.ui.WaveformTrace
 import com.freqgen.ui.WavePrimaryAction
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import com.freqgen.ui.WaveCard
 import com.freqgen.ui.HistoryGlyph
 import com.freqgen.ui.RecordGlyph
@@ -73,8 +67,10 @@ internal fun AnalyzerScreen(
     val scope = rememberCoroutineScope()
     val capture = remember(scope) { CaptureController(context.applicationContext as FreqGenApplication, scope) }
     val stage = capture.stage
+    val monitoring = stage == CaptureStage.Monitoring
+    var meterOpen by remember(stage) { mutableStateOf(false) }
     val recording = stage == CaptureStage.Recording
-    val ready = recording || stage == CaptureStage.Monitoring
+    val ready = recording || monitoring
     val running = ready || stage == CaptureStage.Starting
     val latest = capture.latest
     val error = capture.error
@@ -144,8 +140,13 @@ internal fun AnalyzerScreen(
         AnalyzerPanels(
             layout = layout,
             headerHeight = headerHeight,
+            meter = { compact ->
+                MeterReadout(
+                    frame, visible?.level, capture.calibration.active?.offset, status, compact,
+                    open = if (monitoring) ({ meterOpen = true }) else null,
+                )
+            },
             frame = frame,
-            status = status,
             waveformTitle = "输入波形 · ${waveformWindowLabel(waveformWindowMs)}",
             spectrumLogarithmic = spectrumLogarithmic,
         ) {
@@ -173,6 +174,9 @@ internal fun AnalyzerScreen(
             )
         }
     }
+    if (monitoring && meterOpen) {
+        MeterSheet(capture, onDismiss = { meterOpen = false })
+    }
 }
 
 @Composable
@@ -180,9 +184,9 @@ internal fun BoxWithConstraintsScope.AnalyzerPanels(
     layout: AppLayout,
     headerHeight: Dp,
     frame: InputFrame?,
-    status: String,
     waveformTitle: String,
     spectrumLogarithmic: Boolean = true,
+    meter: @Composable (Boolean) -> Unit,
     waveformControls: (@Composable ColumnScope.() -> Unit)? = null,
     footer: @Composable ColumnScope.() -> Unit,
 ) {
@@ -190,25 +194,7 @@ internal fun BoxWithConstraintsScope.AnalyzerPanels(
     val compact = maxHeight - headerHeight < 550.dp
     val cardSpacing = layout.sectionSpacing
     val cardPadding = if (compact) 6.dp else 12.dp
-    val textStyle = if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium
-
-    val inputCard: @Composable () -> Unit = {
-        WaveCard(verticalPadding = cardPadding, spacing = if (compact) 2.dp else 6.dp) {
-            Text(status, style = textStyle, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                "RMS ${level(frame?.rms)}",
-                style = textStyle, fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-            val clipped = frame?.clipped == true
-            Text(
-                "峰值 ${level(frame?.peak)}",
-                modifier = if (clipped) Modifier.semantics { stateDescription = "疑似削波" } else Modifier,
-                color = if (clipped) MaterialTheme.colorScheme.error else Color.Unspecified,
-                style = textStyle, fontFamily = FontFamily.Monospace,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
+    val inputCard: @Composable () -> Unit = { meter(compact) }
     val waveformCard: @Composable () -> Unit = {
         WaveCard(verticalPadding = cardPadding, spacing = 4.dp) {
             Text(waveformTitle, fontWeight = FontWeight.SemiBold)
@@ -258,6 +244,3 @@ internal fun BoxWithConstraintsScope.AnalyzerPanels(
         footer()
     }
 }
-
-private fun level(value: Float?) =
-    if (value != null && value.isFinite()) "%.1f dBFS".format(value) else "— dBFS"

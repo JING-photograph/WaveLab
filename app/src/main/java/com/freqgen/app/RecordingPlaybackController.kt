@@ -51,6 +51,9 @@ internal class RecordingPlaybackController(
     var position by mutableIntStateOf(0)
         private set
     var seekPosition by mutableStateOf<Float?>(null)
+    val meterOffset = app.recordings.meterOffset(file)
+    var level by mutableStateOf<com.freqgen.dsp.LevelReading?>(null)
+        private set
     var frame by mutableStateOf<InputFrame?>(null)
         private set
     var error by mutableStateOf<String?>(null)
@@ -155,10 +158,14 @@ internal class RecordingPlaybackController(
     suspend fun analyze() {
         try {
             withContext(Dispatchers.IO) {
-            WavAnalysisReader(file, waveformWindowMs).use { wav ->
+                WavAnalysisReader(file, waveformWindowMs).use { wav ->
                     snapshotFlow { seekPosition?.toInt() ?: position }.conflate().collect { time ->
                         val next = wav.frameAt(time)
-                        withContext(Dispatchers.Main.immediate) { frame = next }
+                        val reading = wav.level
+                        withContext(Dispatchers.Main.immediate) {
+                            frame = next
+                            level = reading
+                        }
                     }
                 }
             }

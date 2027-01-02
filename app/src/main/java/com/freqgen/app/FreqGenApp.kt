@@ -181,6 +181,7 @@ internal fun FreqGenApp() {
     }
     FreqGenTheme(dark) {
         WaveRootLayout(
+            updateAvailable = UpdateManager.badge,
             selected = when (screen) {
                 AppScreen.Main -> WaveDestination.Generator
                 AppScreen.Analyzer -> WaveDestination.Analyzer
@@ -279,5 +280,11 @@ internal fun FreqGenApp() {
                 }
             }
         }
+        UpdateHost(
+            idle = (screen == AppScreen.Main || screen == AppScreen.Settings) &&
+                (session.stage == com.freqgen.audio.Stage.IDLE || session.stage == com.freqgen.audio.Stage.FAILED),
+            settingsVisible = screen == AppScreen.Settings,
+            openSettings = { screen = AppScreen.Settings },
+        )
     }
 }

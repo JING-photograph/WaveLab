@@ -1,7 +1,9 @@
 package com.freqgen.audio
 
 import android.annotation.SuppressLint
+import android.media.AudioDeviceInfo
 import android.media.AudioFormat
+import com.freqgen.dsp.LevelReading
 import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.MediaRecorder
@@ -21,7 +23,19 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-data class MicrophoneFrame(val inputName: String, val frame: InputFrame)
+data class MeterInput(
+    val type: Int, val name: String, val source: Int, val rate: Int, val channels: Int,
+) {
+    val builtIn get() = type == AudioDeviceInfo.TYPE_BUILTIN_MIC
+    val sourceLabel get() = if (source == MediaRecorder.AudioSource.UNPROCESSED) "未处理" else "语音识别"
+}
+
+data class MicrophoneFrame(
+    val inputName: String,
+    val frame: InputFrame,
+    val input: MeterInput?,
+    val level: LevelReading,
+)
 
 object MicrophoneCapture {
     private val inputLock = Mutex()
@@ -47,6 +61,7 @@ object MicrophoneCapture {
         audioManager: AudioManager,
         recordingTarget: () -> File? = { null },
         waveformWindowMs: Int = WAVEFORM_WINDOW_MS,
+        calibrationRequest: () -> Long = { 0L },
         onFrame: suspend (MicrophoneFrame) -> Unit,
     ) {
         withContext(Dispatchers.IO) {
@@ -73,7 +88,7 @@ object MicrophoneCapture {
                     val pipeline = CapturePipeline(config, waveformWindowMs = waveformWindowMs)
                     pipeline.run(onFrame) {
                         try {
-                            readInput(record, config, pipeline, recordingTarget)
+                            readInput(record, config, pipeline, recordingTarget, calibrationRequest)
                         } finally {
                             if (record.recordingState == AudioRecord.RECORDSTATE_RECORDING) record.stop()
                         }
@@ -90,18 +105,22 @@ object MicrophoneCapture {
         config: AnalysisConfig,
         pipeline: CapturePipeline,
         recordingTarget: () -> File?,
+        calibrationRequest: () -> Long,
     ) {
         val window = ShortArray(config.fftSize)
         var filled = 0
         var lastRead = SystemClock.elapsedRealtime()
         var lastFrame = 0L
         var inputId: Int? = null
+        var input: MeterInput? = null
         while (true) {
             currentCoroutineContext().ensureActive()
             val device = record.routedDevice
             check(inputId == null || device?.id == inputId) { "输入设备已变化，请重新采集" }
             if (inputId == null && device != null) {
                 inputId = device.id
+                input = MeterInput(device.type, device.productName.toString(), record.audioSource, record.sampleRate, record.channelCount)
+                pipeline.resetInput()
                 filled = 0
             }
             if (Build.VERSION.SDK_INT >= 29) {
@@ -119,11 +138,11 @@ object MicrophoneCapture {
             }
             lastRead = now
             pipeline.record(recordingTarget(), window, filled, count)
-            pipeline.appendWaveform(window, filled, count)
+            pipeline.appendInput(window, filled, count, calibrationRequest())
             filled += count
             if (filled == window.size) {
                 if (now - lastFrame >= 50) {
-                    pipeline.analyze(device?.productName?.toString() ?: "系统默认输入", window)
+                    pipeline.analyze(input?.name ?: "系统默认输入", window, input)
                     lastFrame = now
                 }
                 window.copyInto(window, startIndex = config.hopSize)

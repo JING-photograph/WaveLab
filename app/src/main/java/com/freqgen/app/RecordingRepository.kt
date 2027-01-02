@@ -14,11 +14,18 @@ internal class RecordingRepository(private val context: Context) {
     private val legacy = context.noBackupFilesDir.resolve("latest-microphone.wav")
     private val names = context.getSharedPreferences("recording_names", 0)
 
+    private val levels = context.getSharedPreferences("recording_meter_v1", 0)
+
+    fun meterOffset(file: File): Double? =
+        levels.getString(file.name, null)?.toDoubleOrNull()?.takeIf { it.isFinite() }
+
     data class Entry(val file: File, val title: String, val modified: Long, val exportName: String)
     data class Library(val entries: List<Entry>, val unrecovered: Int)
 
-    fun newFile(): File =
-        folder.resolve("WaveLab-${System.currentTimeMillis()}-${UUID.randomUUID().toString().take(8)}.wav")
+    fun newFile(offset: Double?): File =
+        folder.resolve("WaveLab-${System.currentTimeMillis()}-${UUID.randomUUID().toString().take(8)}.wav").also { file ->
+            if (offset != null) levels.edit().putString(file.name, offset.toString()).apply()
+        }
 
     suspend fun load(): Library = withContext(Dispatchers.IO) {
         val failed = MicrophoneCapture.recoverInterruptedRecordings(folder)
@@ -42,7 +49,10 @@ internal class RecordingRepository(private val context: Context) {
 
     suspend fun delete(file: File): Boolean = withContext(Dispatchers.IO) {
         val deleted = file.delete() || !file.exists()
-        if (deleted) names.edit().remove(file.name).apply()
+        if (deleted) {
+            names.edit().remove(file.name).apply()
+            levels.edit().remove(file.name).apply()
+        }
         deleted
     }
 

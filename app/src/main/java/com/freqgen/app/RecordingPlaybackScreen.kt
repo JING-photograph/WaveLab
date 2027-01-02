@@ -71,7 +71,9 @@ internal fun RecordingPlaybackScreen(
             layout,
             headerHeight,
             frame,
-            status,
+            meter = { compact ->
+                MeterReadout(frame, controller.level, controller.meterOffset, status, compact)
+            },
             waveformTitle = "录音波形 · ${waveformWindowLabel(waveformWindowMs)}",
             spectrumLogarithmic = spectrumLogarithmic,
             waveformControls = {

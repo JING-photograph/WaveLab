@@ -24,6 +24,28 @@ class WavAnalysisReaderTest {
         return file
     }
 
+    @Test fun playbackMeterTracksPcmAcrossSeeksAndWindowSizes() {
+        val rate = 48000
+        val samples = ShortArray(rate * 12) { if (it < rate) 16384 else 8192 }
+        val file = write("meter.wav", rate, samples)
+        for (window in listOf(50, 5000)) {
+            WavAnalysisReader(file, window).use { wav ->
+                wav.frameAt(0)
+                assertNull(wav.level)
+                wav.frameAt(500)
+                wav.frameAt(1000)
+                val first = wav.level
+                assertEquals(-8.0126, first!!.slowDbfs!!, 0.001)
+                wav.frameAt(12000)
+                assertEquals(-12.0412, wav.level!!.slowDbfs!!, 0.001)
+                wav.frameAt(1000)
+                assertEquals(first, wav.level)
+                wav.frameAt(0)
+                assertNull(wav.level)
+            }
+        }
+    }
+
     @Test fun fiveSecondWindowSlidesAndAddsBaseBandOnlyWhenNeeded() {
         val rate = 48000
         val samples = ShortArray(rate * 10)

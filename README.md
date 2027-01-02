@@ -2,13 +2,13 @@
 
 在 Android 手机上生成双声道测试信号，用麦克风实时观察波形、频谱和电平，也可以录下声音，拖动进度条回看某一时刻的分析结果。
 
-[下载最新版 APK](https://github.com/JING-photograph/WaveLab/releases/latest) · [v0.11.0 更新说明](https://github.com/JING-photograph/WaveLab/releases/tag/v0.11.0) · [音频架构](docs/AUDIO-ARCHITECTURE.md)
+[下载最新版 APK](https://github.com/JING-photograph/WaveLab/releases/latest) · [v0.12.0 更新说明](https://github.com/JING-photograph/WaveLab/releases/tag/v0.12.0) · [音频架构](docs/AUDIO-ARCHITECTURE.md)
 
-| 信号发生器 | 扫频参数 | 实时分析与录音 | 回放与定位 |
+| 信号发生器 | 扫频参数 | 实时声级与频谱 | 回放与定位 |
 | :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/generator.png" width="220" alt="双声道 1 kHz 正弦波"> | <img src="docs/screenshots/sweep.png" width="220" alt="扫频参数与输出电平之间的分隔线"> | <img src="docs/screenshots/analyzer.png" width="220" alt="分析仪右上角的停止输出和停止录制按钮"> | <img src="docs/screenshots/playback.png" width="220" alt="回放环境声并定位到录音中的某一时刻"> |
+| <img src="docs/screenshots/generator.png" width="220" alt="双声道 1 kHz 正弦波"> | <img src="docs/screenshots/sweep.png" width="220" alt="扫频参数与输出电平之间的分隔线"> | <img src="docs/screenshots/analyzer.png" width="220" alt="校准后显示估算声压级、RMS 和峰值"> | <img src="docs/screenshots/playback.png" width="220" alt="回放环境声并定位到录音中的某一时刻"> |
 
-前两张图展示发生器的数字波形。后两张图展示手机媒体音量为零时录制的环境声和回放结果。
+第三张图展示校准后的估算声压级（dB SPL）。第四张图回放一段没有校准记录的录音，显示数字电平（dBFS）。
 
 ## 试一次 1 kHz 测试
 
@@ -17,7 +17,7 @@
 3. 点右上角的录音键开始录制，再点一次结束这一段。停止采集也会保存当前录音。点分析仪右上角的**喇叭带叉号**按钮即可停止信号输出。
 4. 从右上角进入录音列表，选择刚才的录音并点播放。拖动波形下方的进度条，查看对应位置的频谱和电平。
 
-**为什么 1 kHz 测试音的峰值可能显示为 996 Hz？** 当分析仪使用 48 kHz 采样率和 4096 点 FFT 时，相邻频点相距约 11.72 Hz。最接近 1 kHz 的频点是 996.09 Hz，界面取整显示为 996 Hz。这个读数不能直接用来判断输出频率误差。电平以 dBFS 表示，未经校准不能换算为声压级。
+**为什么 1 kHz 测试音的峰值可能显示为 996 Hz？** 当分析仪使用 48 kHz 采样率和 4096 点 FFT 时，相邻频点相距约 11.72 Hz。最接近 1 kHz 的频点是 996.09 Hz，界面取整显示为 996 Hz。这个读数不能直接用来判断输出频率误差。
 
 ## 功能
 
@@ -35,6 +35,16 @@
 - 支持分段录音、重命名、删除和导出单声道 16 位 PCM WAV。录音保存在应用私有目录，卸载前请先导出需要保留的文件。
 - 发生器可以和实时采集同时运行。开始回放录音时会先停止发生器，回放结束后需手动重启输出。
 - 打开录音列表时，应用会尝试恢复意外中断后留在本机的录音。尚未写入文件的样本无法恢复。
+
+### 分贝仪与校准
+
+开始采集后，首张卡片中央显示慢速读数（Slow，时间常数 1 秒），下方保留短时 RMS 和峰值。未校准时显示 dBFS。校准后，主读数改为未加权的估算声压级（dB SPL）。
+
+1. 停止发生器输出和录制，保持麦克风采集，点首卡右上角的「校准」。
+2. 将手机麦克风靠近参考声级计，用独立声源播放稳定的 1 kHz 音调。参考表选择 Z 计权或未加权、慢速响应。
+3. 输入参考表的实际读数，测量 10 秒，核对结果后保存。若各秒电平的最大差值超过 3 dB，请稳定声源后重测。
+
+回放使用开始录制时保存的校准偏移量，之后重新校准不会改变旧录音的读数。偏移量只保存在本机，不写入导出的 WAV。单点校准不能修正麦克风频响或自动增益，读数仅供参考。详见[分贝仪与校准说明](docs/SOUND-LEVEL-METER.md)。
 
 ### 显示与系统集成
 
@@ -62,7 +72,7 @@ Release 包需要自行配置签名；`build.ps1` 是本机发布用的签名脚
 ## 权限
 
 - `INTERNET`：检查更新、下载 APK
-- `RECORD_AUDIO`：麦克风实时分析与录音
+- `RECORD_AUDIO`：麦克风实时声级与频谱
 - `POST_NOTIFICATIONS`：后台播放的前台通知
 - `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_MEDIA_PLAYBACK`：后台播放
 - `REQUEST_INSTALL_PACKAGES`：下载完成后安装新版本
@@ -70,7 +80,10 @@ Release 包需要自行配置签名；`build.ps1` 是本机发布用的签名脚
 
 应用仅在检查更新和下载安装包时联网，不上传录音，不含第三方统计或广告 SDK。
 
-## 更新源
+## 检查更新
+
+默认在应用进入前台后自动检查，成功后 24 小时内不再自动检查，失败后至少间隔 6 小时再试。发现新版本后，应用会在空闲时提醒，同一版本只自动弹出一次。可在「设置 → 版本更新」关闭自动检查，或随时点「检查更新」手动查询。
+
 
 更新检查指向本仓库的 GitHub Releases 最新版本，发布的 release 需要附带 `.apk` 资产。版本号从 `app/build.gradle.kts` 的 `versionName` 读取。
 

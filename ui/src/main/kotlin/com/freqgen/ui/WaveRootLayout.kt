@@ -1,6 +1,9 @@
 package com.freqgen.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -15,6 +18,7 @@ import androidx.compose.ui.unit.dp
 fun WaveRootLayout(
     selected: WaveDestination?,
     onSelect: (WaveDestination) -> Unit,
+    updateAvailable: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     if (selected == null) {
@@ -53,7 +57,18 @@ Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(40.dp)
             contentAlignment = Alignment.Center,
         ) {
             WaveBackdrop(backdrop) {
-                WaveFloatingNavigation(selected, onSelect, Modifier.widthIn(max = 480.dp).fillMaxWidth())
+                BoxWithConstraints(Modifier.widthIn(max = 480.dp).fillMaxWidth()) {
+                    WaveFloatingNavigation(selected, onSelect, Modifier.fillMaxWidth())
+                    if (updateAvailable) {
+                        // Settings is the last of three equally spaced tabs.
+                        Box(
+                            Modifier.align(Alignment.CenterEnd)
+                                .offset(x = 16.dp - maxWidth / 6, y = (-12).dp)
+                                .size(7.dp).background(MaterialTheme.colorScheme.error, CircleShape)
+                                .semantics { contentDescription = "有新版本" },
+                        )
+                    }
+                }
             }
         }
     }

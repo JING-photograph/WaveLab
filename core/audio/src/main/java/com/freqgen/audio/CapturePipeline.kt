@@ -1,6 +1,8 @@
 package com.freqgen.audio
 
 import com.freqgen.dsp.AnalysisConfig
+import com.freqgen.dsp.SoundLevelMeter
+import com.freqgen.dsp.LevelReading
 import com.freqgen.dsp.InputSpectrum
 import com.freqgen.dsp.WAVEFORM_COLUMNS
 import com.freqgen.dsp.WAVEFORM_WINDOW_MS
@@ -25,7 +27,10 @@ internal class CapturePipeline(
     private val waveformWindowMs: Int = WAVEFORM_WINDOW_MS,
 ) {
     private data class Chunk(val file: File?, val pcm: ShortArray)
-    private data class Window(val name: String, val pcm: ShortArray)
+    private data class Window(
+        val name: String, val pcm: ShortArray, val input: MeterInput?, val reading: LevelReading,
+    )
+    private var meter = SoundLevelMeter(config.sampleRate)
     private val chunks = Channel<Chunk>(capacity)
     private val windows = Channel<Window>(Channel.CONFLATED)
     private var destination: File? = null
@@ -35,9 +40,14 @@ internal class CapturePipeline(
         capacitySamples = (config.sampleRate.toLong() * waveformWindowMs / 1000).toInt().coerceAtLeast(1),
     )
 
+    fun resetInput() {
+        meter = SoundLevelMeter(config.sampleRate)
+    }
+
     /** Appended for every microphone read; never throttled by the FFT cadence. */
-    fun appendWaveform(samples: ShortArray, offset: Int, count: Int) {
+    fun appendInput(samples: ShortArray, offset: Int, count: Int, calibrationId: Long) {
         if (count <= 0) return
+        meter.append(samples, offset, count, calibrationId)
         synchronized(historyLock) { history.append(samples, offset, count) }
     }
 
@@ -50,8 +60,8 @@ internal class CapturePipeline(
         destination = file
     }
 
-    fun analyze(name: String, samples: ShortArray) {
-        windows.trySend(Window(name, samples.copyOf()))
+    fun analyze(name: String, samples: ShortArray, input: MeterInput? = null) {
+        windows.trySend(Window(name, samples.copyOf(), input, meter.snapshot()))
     }
 
     suspend fun run(onFrame: suspend (MicrophoneFrame) -> Unit, read: suspend () -> Unit) = coroutineScope {
@@ -66,7 +76,7 @@ internal class CapturePipeline(
                 val waveform = synchronized(historyLock) {
                     history.envelope(WAVEFORM_COLUMNS, windowMs = waveformWindowMs)
                 } ?: emptyWaveformEnvelope(WAVEFORM_COLUMNS, waveformWindowMs)
-                onFrame(MicrophoneFrame(window.name, result.withWaveform(waveform)))
+                onFrame(MicrophoneFrame(window.name, result.withWaveform(waveform), window.input, window.reading))
             }
         }
         try {

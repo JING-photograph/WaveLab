@@ -20,6 +20,7 @@ internal enum class CaptureStage { Idle, Starting, Monitoring, Recording, Stoppi
 
 /** Owned by the analyzer page. Leaving it always stops microphone access. */
 internal class CaptureController(private val app: FreqGenApplication, private val scope: CoroutineScope) {
+    val calibration = MeterCalibration(app)
     var stage by mutableStateOf(CaptureStage.Idle)
         private set
     var latest by mutableStateOf<MicrophoneFrame?>(null)
@@ -35,6 +36,7 @@ internal class CaptureController(private val app: FreqGenApplication, private va
             error = "音频会话正在结束，请稍后重试"
             return
         }
+        calibration.attach(null)
         stage = CaptureStage.Starting
         error = null
         latest = null
@@ -44,8 +46,10 @@ internal class CaptureController(private val app: FreqGenApplication, private va
                     app.getSystemService(AudioManager::class.java),
                     target::get,
                     waveformWindowMs,
+                    calibration::requestId,
                 ) { frame ->
                     withContext(Dispatchers.Main.immediate) {
+                        calibration.attach(frame.input)
                         latest = frame
                         if (stage == CaptureStage.Starting) stage = CaptureStage.Monitoring
                     }
@@ -61,6 +65,7 @@ internal class CaptureController(private val app: FreqGenApplication, private va
                 error = "无法读取麦克风，请重试"
                 latest = null
             } finally {
+                calibration.cancel()
                 app.sessions.endCapture()
                 target.set(null)
                 stage = CaptureStage.Idle
@@ -71,7 +76,7 @@ internal class CaptureController(private val app: FreqGenApplication, private va
     fun toggleRecording() {
         when (stage) {
             CaptureStage.Monitoring -> {
-                target.set(app.recordings.newFile())
+                target.set(app.recordings.newFile(calibration.active?.offset))
                 stage = CaptureStage.Recording
             }
             CaptureStage.Recording -> {

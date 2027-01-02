@@ -27,6 +27,7 @@ class FreqGenApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        UpdateManager.initialize(this)
         val settings = AppSettings(this)
         audio.configure(settings.restoredPlan())
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
